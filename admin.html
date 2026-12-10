@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Dashboard — Dapur Kita</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-maroon: #4A0D12;
+      --bg-maroon-deep: #34080C;
+      --accent-maroon: #6B161C;
+      --accent-maroon-dark: #4E0E13;
+      --accent-gold: #E6C68A;
+      --accent-gold-strong: #C89B54;
+      --surface-cream: #FFFDF9;
+      --surface-warm: #FAF4EB;
+      --text-ink: #241415;
+      --text-muted: #665254;
+      --border-soft: rgba(107, 22, 28, 0.14);
+      --border-gold: rgba(230, 198, 138, 0.35);
+      --shadow-sm: 0 4px 14px rgba(36, 20, 21, 0.06);
+      --shadow-md: 0 12px 28px rgba(36, 20, 21, 0.10);
+      --shadow-lg: 0 20px 44px rgba(24, 5, 7, 0.24);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 999px;
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font-sans); background: var(--surface-warm); color: var(--text-ink); line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    /* LOGIN SCREEN */
+    .login-shell {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 80% 20%, rgba(230, 198, 138, 0.18), transparent 45%),
+                  linear-gradient(155deg, var(--bg-maroon-deep), var(--bg-maroon));
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface-cream);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .login-crest {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--bg-maroon);
+      border: 2px solid var(--accent-gold);
+      color: var(--accent-gold);
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-title {
+      font-family: var(--font-display);
+      font-size: 30px;
+      margin: 0 0 4px;
+      color: var(--accent-maroon-dark);
+    }
+
+    .login-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 22px;
+    }
+
+    /* ADMIN LAYOUT */
+    .admin-shell {
+      display: none;
+      min-height: 100dvh;
+      grid-template-columns: 265px minmax(0, 1fr);
+    }
+
+    .admin-shell.authenticated {
+      display: grid;
+    }
+
+    .admin-sidebar {
+      background: linear-gradient(180deg, var(--bg-maroon-deep) 0%, var(--bg-maroon) 100%);
+      color: #FFFDF9;
+      padding: 22px 16px;
+      border-right: 1px solid var(--border-gold);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(230, 198, 138, 0.24);
+      margin-bottom: 18px;
+    }
+
+    .sidebar-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-gold);
+      color: var(--accent-gold);
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-text strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 21px;
+      line-height: 1.1;
+      color: #FFFDF9;
+    }
+
+    .sidebar-brand-text span {
+      font-size: 11px;
+      color: var(--accent-gold);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .side-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 253, 249, 0.82);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .side-nav-btn:hover {
+      background: rgba(255, 253, 249, 0.08);
+      color: #FFFDF9;
+    }
+
+    .side-nav-btn.active {
+      background: var(--accent-gold);
+      color: #2B080B;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+    }
+
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(230, 198, 138, 0.24);
+    }
+
+    .btn-sidebar-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 253, 249, 0.08);
+      color: var(--accent-gold);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sidebar-link:hover {
+      background: rgba(255, 253, 249, 0.16);
+    }
+
+    .admin-main {
+      padding: 24px 28px 48px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 28px;
+      color: var(--accent-maroon-dark);
+      line-height: 1.1;
+    }
+
+    .topbar-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-card strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 28px;
+      color: var(--accent-maroon);
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .admin-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-heading {
+      margin: 0 0 14px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--accent-maroon-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--accent-maroon-dark);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(107, 22, 28, 0.24);
+      background: var(--surface-cream);
+      font-size: 14px;
+      color: var(--text-ink);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-maroon);
+      background: #FFFFFF;
+    }
+
+    .btn-primary-maroon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: linear-gradient(135deg, var(--accent-maroon), var(--accent-maroon-dark));
+      color: #FFFDF9;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary-maroon:hover { opacity: 0.94; }
+
+    .btn-secondary-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: #FFFFFF;
+      color: var(--text-ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      background: var(--surface-cream);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+
+    .admin-edit-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: #FFFFFF;
+      color: var(--accent-maroon);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-danger-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(180, 35, 24, 0.3);
+      background: #FEF2F2;
+      color: #B42318;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      accent-color: var(--accent-maroon);
+      width: 16px;
+      height: 16px;
+    }
+
+    .theme-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .theme-preset-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--surface-cream);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .theme-preset-btn.active {
+      border-color: var(--accent-maroon);
+      background: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+    }
+
+    .chip-pill {
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-warm);
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .code-export-box {
+      width: 100%;
+      min-height: 170px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #230609;
+      color: #F7E7C4;
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #270609;
+      color: #FFFDF9;
+      border: 1px solid var(--accent-gold);
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 220;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .admin-shell.authenticated {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        position: static;
+        height: auto;
+      }
+      .sidebar-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .side-nav-btn {
+        width: auto;
+        white-space: nowrap;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .admin-main { padding: 16px 14px 36px; }
+      .admin-grid-2, .theme-preset-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div class="login-shell" id="login-shell">
+    <div class="login-card">
+      <div class="login-crest">DK</div>
+      <h1 class="login-title">Admin Dapur Kita</h1>
+      <p class="login-sub">Masuk untuk mengelola tampilan, menu, komposisi, katering, dan cadangan data publikasi.</p>
+      <div class="form-group" style="text-align:left;">
+        <label class="form-label" for="pin-input">PIN Pengelola</label>
+        <input type="password" id="pin-input" class="form-control" placeholder="Masukkan PIN (bawaan: 1234)" onkeydown="if(event.key==='Enter') handleLogin();" />
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <button type="button" class="btn-primary-maroon" style="flex:1;" onclick="handleLogin()">Masuk Dashboard</button>
+        <button type="button" class="btn-secondary-soft" onclick="document.getElementById('pin-input').value='1234'; handleLogin();">Demo PIN</button>
+      </div>
+      <div style="margin-top:16px;">
+        <a href="index.html" style="font-size:12.5px; font-weight:700; color:var(--accent-maroon);">← Kembali ke Halaman Pelanggan</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN DASHBOARD ================= -->
+  <div class="admin-shell" id="admin-shell">
+    <aside class="admin-sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-crest">DK</div>
+          <div class="sidebar-brand-text">
+            <strong>Dapur Kita</strong>
+            <span>Control Center</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <button type="button" class="side-nav-btn active" data-tab="umum" onclick="switchTab('umum')">🎨 Tampilan &amp; Kontak</button>
+          <button type="button" class="side-nav-btn" data-tab="hero" onclick="switchTab('hero')">🏠 Hero &amp; Tentang</button>
+          <button type="button" class="side-nav-btn" data-tab="menu" onclick="switchTab('menu')">🍽️ Menu &amp; Favorit</button>
+          <button type="button" class="side-nav-btn" data-tab="katering" onclick="switchTab('katering')">🍱 Paket Katering</button>
+          <button type="button" class="side-nav-btn" data-tab="konten" onclick="switchTab('konten')">⭐ Testimoni &amp; Galeri</button>
+          <button type="button" class="side-nav-btn" data-tab="backup" onclick="switchTab('backup')">💾 Publikasi &amp; Cadangan</button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a href="index.html" target="_blank" class="btn-sidebar-link">↗ Lihat Website Pelanggan</a>
+        <button type="button" class="btn-sidebar-link" onclick="logoutAdmin()">🔒 Keluar Admin</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="topbar">
+        <div>
+          <h1 class="topbar-title" id="topbar-heading">Tampilan &amp; Kontak</h1>
+          <p class="topbar-sub">Perubahan langsung tersimpan ke penyimpanan browser &amp; siap diekspor untuk publikasi.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary-soft" onclick="resetDefaultState()">Reset Bawaan</button>
+          <button type="button" class="btn-primary-maroon" onclick="exportBackupJson()">⬇ Ekspor JSON</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="workspace-content"></div>
+    </main>
+  </div>
+
+  <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "dapur_kita_site_state_v10";
+    const ADMIN_PIN = "1234";
+    const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80";
+
+    const DEFAULT_STATE = {
+      whatsappNumber: "6281234567890",
+      address: "Jl. Raya Pasar Rebo, Jakarta Timur",
+      hoursText: "Senin – Minggu: 08.00 – 21.00 WIB",
+      cateringNotice: "Pemesanan katering minimal H-2 sebelum acara.",
+      theme: {
+        preset: "maroon-gold",
+        bgMaroon: "#4A0D12",
+        bgMaroonDeep: "#34080C",
+        accentMaroon: "#6B161C",
+        accentGold: "#E6C68A"
+      },
+      about: {
+        title: "Hangatnya Dapur Rumahan untuk Setiap Meja",
+        subtitle: "Diracik segar setiap hari menggunakan bumbu rempah pilihan, daging segar, dan takaran pas untuk santapan keluarga maupun acara spesial."
+      },
+      cateringConfig: {
+        disc50: 0,
+        disc100: 0,
+        dpPercent: 50,
+        minLeadDays: 2
+      },
+      hero: {
+        kicker: "Selamat Datang di",
+        title: "Dapur Kita",
+        subtitle: "Masakan Rumahan, Rasa Istimewa",
+        desc: "Kami menyajikan hidangan lezat dengan bahan pilihan dan resep terbaik untuk keluarga Anda. Klik gambar menu untuk mengatur komposisi bahan sesuai selera!",
+        image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80"
+      },
+      categories: ["Ayam", "Ikan", "Bebek"],
+      favoriteIds: ["ayam-1", "ayam-2", "ikan-1", "bebek-1"],
+      menus: [
+        { id: "ayam-1", name: "Paha Ayam Goreng Kremes", category: "Ayam", price: 18000, image: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=700&q=80", composition: ["Paha ayam ungkep rempah", "Kremesan renyah", "Sambal bawang", "Lalapan segar"] },
+        { id: "ayam-2", name: "Dada Ayam Bakar Madu", category: "Ayam", price: 19500, image: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=700&q=80", composition: ["Dada ayam bakar bumbu madu", "Sambal terasi", "Lalapan segar"] },
+        { id: "ayam-3", name: "Ayam Penyet Sambal Korek", category: "Ayam", price: 18500, image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=80", composition: ["Ayam penyet gurih", "Sambal korek pedas", "Tahu & tempe goreng", "Lalapan"] },
+        { id: "ayam-4", name: "Ayam Geprek Keju Pedas", category: "Ayam", price: 21000, image: "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=700&q=80", composition: ["Ayam crispy geprek", "Sambal rawit segar", "Parutan keju gurih"] },
+        { id: "ayam-5", name: "Ayam Suwir Kemangi", category: "Ayam", price: 17500, image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80", composition: ["Suwiran ayam berbumbu", "Daun kemangi aromatik", "Cabai rawit utuh"] },
+        { id: "ayam-6", name: "Ayam Woku Manado", category: "Ayam", price: 20000, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=700&q=80", composition: ["Potongan ayam bumbu woku", "Daun pandan & kemangi", "Jeruk nipis segar"] },
+        { id: "ayam-7", name: "Ayam Rica-Rica Kemangi", category: "Ayam", price: 19500, image: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=700&q=80", composition: ["Ayam bumbu rica pedas gurih", "Daun kemangi segar", "Bawang merah iris"] },
+        { id: "ayam-8", name: "Ayam Kecap Bawang", category: "Ayam", price: 18000, image: "https://images.unsplash.com/photo-1606728035253-49e8a23146de?auto=format&fit=crop&w=700&q=80", composition: ["Ayam masak kecap manis gurih", "Bawang bombay & bawang putih", "Irisan cabai merah"] },
+        { id: "ayam-9", name: "Ayam Gulai Padang", category: "Ayam", price: 21000, image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=700&q=80", composition: ["Ayam kuah gulai santan", "Kentang & daun singkong", "Bumbu rempah khas"] },
+        { id: "ayam-10", name: "Ayam Teriyaki Wijaya", category: "Ayam", price: 19000, image: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ff?auto=format&fit=crop&w=700&q=80", composition: ["Ayam saus teriyaki gurih manis", "Taburan wijen sangrai", "Paprika & bawang"] },
+        { id: "ikan-1", name: "Nila Bakar Jimbaran", category: "Ikan", price: 22000, image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=80", composition: ["Ikan nila bakar bumbu khas", "Sambal kecap rawit", "Lalapan segar"] },
+        { id: "ikan-2", name: "Gurame Goreng Terbang", category: "Ikan", price: 32000, image: "https://images.unsplash.com/photo-1580476262798-bddd9c4b7369?auto=format&fit=crop&w=700&q=80", composition: ["Ikan gurame goreng renyah", "Sambal mangga muda", "Lalapan segar"] },
+        { id: "ikan-3", name: "Lele Penyet Sambal Hijau", category: "Ikan", price: 16500, image: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=700&q=80", composition: ["Lele goreng garing", "Sambal ijo segar", "Tahu & tempe"] },
+        { id: "ikan-4", name: "Tongkol Balado Pedas", category: "Ikan", price: 17500, image: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=700&q=80", composition: ["Suwiran tongkol balado", "Cabai merah giling", "Daun jeruk"] },
+        { id: "ikan-5", name: "Pindang Patin Palembang", category: "Ikan", price: 24000, image: "https://images.unsplash.com/photo-1551248429-40975aa4de74?auto=format&fit=crop&w=700&q=80", composition: ["Potongan ikan patin segar", "Kuah pindang asam segar", "Nanas & kemangi"] },
+        { id: "ikan-6", name: "Cakalang Fufu Rica", category: "Ikan", price: 21500, image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=80", composition: ["Ikan cakalang asap suwir", "Bumbu rica pedas harum", "Daun kemangi"] },
+        { id: "bebek-1", name: "Bebek Bumbu Hitam Madura", category: "Bebek", price: 26000, image: "https://images.unsplash.com/photo-1518492104633-1313f3607377?auto=format&fit=crop&w=700&q=80", composition: ["Potongan bebek empuk", "Bumbu hitam pekat gurih", "Serundeng kelapa", "Lalapan"] },
+        { id: "bebek-2", name: "Bebek Goreng Kremes", category: "Bebek", price: 25500, image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80", composition: ["Bebek goreng empuk", "Kremesan gurih", "Sambal bawang", "Lalapan"] },
+        { id: "bebek-3", name: "Bebek Bakar Rempah", category: "Bebek", price: 27000, image: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=700&q=80", composition: ["Bebek bakar kecap rempah", "Sambal terasi", "Lalapan segar"] },
+        { id: "bebek-4", name: "Bebek Rica Pedas", category: "Bebek", price: 26500, image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=80", composition: ["Bebek bumbu rica pedas", "Daun jeruk & kemangi", "Lalapan"] }
+      ],
+      addons: [
+        { name: "Nasi Putih Hangat", price: 5000 },
+        { name: "Sambal Bawang Ekstra", price: 3000 },
+        { name: "Tahu & Tempe Goreng", price: 6000 },
+        { name: "Telur Dadar Rumahan", price: 7000 }
+      ],
+      cateringPackages: [
+        { id: "cat-box-1", type: "box", name: "Nasi Box Hemat Rumahan", price: 25000, minQty: 15, desc: "Cocok untuk rapat, pengajian, dan acara keluarga.", items: ["Nasi Putih", "Ayam Goreng/Bakar", "Sambal & Lalapan", "Kerupuk"] },
+        { id: "cat-box-2", type: "box", name: "Nasi Box Spesial Pilihan", price: 35000, minQty: 15, desc: "Lebih lengkap dengan lauk pendamping dan buah segar.", items: ["Nasi Putih", "Ayam/Ikan Pilihan", "Tumis Sayur", "Tahu/Tempe", "Pisang & Air Mineral"] },
+        { id: "cat-tmp-1", type: "tumpeng", name: "Tumpeng Tampah Nusantara", price: 42000, minQty: 20, desc: "Sajian tumpeng kuning/gurih lengkap untuk syukuran & pembukaan.", items: ["Nasi Kuning/Gurih", "Ayam Suwir/Goreng", "Perkedel & Kering Tempe", "Telur Rawis & Sambal"] },
+        { id: "cat-tmp-2", type: "tumpeng", name: "Prasmanan VIP Dapur Kita", price: 55000, minQty: 30, desc: "Menu prasmanan lengkap dengan hidangan utama, sayur, dan pelengkap.", items: ["Nasi Putih & Nasi Goreng", "2 Menu Lauk Utama", "Capcay/Sayur", "Buah, Kerupuk & Puding"] }
+      ],
+      testimonials: [
+        { name: "Bu Ratna — Ciracas", rating: 5, quote: "Ayam bakar madu dan bebek bumbu hitamnya empuk banget, bumbunya meresap sampai ke dalam. Keluarga selalu ketagihan." },
+        { name: "Pak Hendra — Kantor Pasar Rebo", rating: 5, quote: "Pesan 65 nasi box untuk rapat kantor, datang tepat waktu, kemasan bersih, dan rasanya konsisten enak." },
+        { name: "Mbak Sari — Cibubur", rating: 5, quote: "Enak banget bisa cek komposisi dan minta pedasnya disesuaikan. Pengirimannya juga cepat." }
+      ],
+      gallery: [
+        { title: "Ayam Bakar & Rempah Segar", image: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=700&q=80" },
+        { title: "Nila Bakar & Sambal", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=80" },
+        { title: "Hidangan Utama Dapur Kita", image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=80" },
+        { title: "Sajian Keluarga Hangat", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80" }
+      ]
+    };
+
+    function sanitizeImageUrl(url) {
+      const val = String(url || "").trim();
+      return /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(val) ? val : FALLBACK_IMAGE;
+    }
+
+    function generateUid(prefix) {
+      return (window.crypto && window.crypto.randomUUID)
+        ? `${prefix}-${window.crypto.randomUUID()}`
+        : `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function cleanCatLabel(cat) {
+      return String(cat || "").replace(/^menu\s+/i, "").trim() || "Ayam";
+    }
+
+    function normalizeState(raw) {
+      const merged = Object.assign({}, DEFAULT_STATE, raw || {});
+      merged.hero = Object.assign({}, DEFAULT_STATE.hero, (raw && raw.hero) || {});
+      merged.hero.image = sanitizeImageUrl(merged.hero.image);
+
+      const rawCats = Array.isArray(raw && raw.categories) && raw.categories.length ? raw.categories : DEFAULT_STATE.categories;
+      const cleanedCats = [];
+      rawCats.forEach(c => {
+        const clean = cleanCatLabel(c);
+        if (clean && !cleanedCats.includes(clean)) cleanedCats.push(clean);
+      });
+      merged.categories = cleanedCats.length ? cleanedCats : ["Ayam", "Ikan", "Bebek"];
+
+      merged.menus = (Array.isArray(raw && raw.menus) && raw.menus.length ? raw.menus : DEFAULT_STATE.menus).map(m => ({
+        ...m,
+        category: cleanCatLabel(m.category),
+        image: sanitizeImageUrl(m.image)
+      }));
+
+      const favs = Array.isArray(raw && raw.favoriteIds) && raw.favoriteIds.length ? raw.favoriteIds : DEFAULT_STATE.favoriteIds;
+      const validFavs = favs.filter(id => merged.menus.some(m => m.id === id));
+      for (const fallbackId of DEFAULT_STATE.favoriteIds) {
+        if (validFavs.length >= 4) break;
+        if (!validFavs.includes(fallbackId) && merged.menus.some(m => m.id === fallbackId)) validFavs.push(fallbackId);
+      }
+      merged.favoriteIds = validFavs.slice(0, 4);
+
+      merged.addons = Array.isArray(raw && raw.addons) && raw.addons.length ? raw.addons : DEFAULT_STATE.addons;
+      merged.cateringPackages = Array.isArray(raw && raw.cateringPackages) && raw.cateringPackages.length ? raw.cateringPackages : DEFAULT_STATE.cateringPackages;
+      merged.testimonials = Array.isArray(raw && raw.testimonials) && raw.testimonials.length ? raw.testimonials : DEFAULT_STATE.testimonials;
+      merged.gallery = (Array.isArray(raw && raw.gallery) && raw.gallery.length ? raw.gallery : DEFAULT_STATE.gallery).map(g => ({
+        ...g,
+        image: sanitizeImageUrl(g.image)
+      }));
+      merged.theme = Object.assign({}, DEFAULT_STATE.theme, (raw && raw.theme) || {});
+      merged.about = Object.assign({}, DEFAULT_STATE.about, (raw && raw.about) || {});
+      merged.cateringConfig = Object.assign({}, DEFAULT_STATE.cateringConfig, (raw && raw.cateringConfig) || {});
+      return merged;
+    }
+
+    let siteState = (function () {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return normalizeState(JSON.parse(saved));
+      } catch (e) {}
+      return normalizeState(DEFAULT_STATE);
+    })();
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
+      renderStats();
+    }
+
+    let activeTab = "umum";
+    let editingMenuId = null;
+    let editingCateringId = null;
+    let editingAddonIdx = null;
+    let quickCompMenuId = null;
+    let quickCatChecklistId = null;
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast-banner");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function handleLogin() {
+      const pin = (document.getElementById("pin-input").value || "").trim();
+      if (pin === ADMIN_PIN) {
+        sessionStorage.setItem("dk_admin_auth", "1");
+        document.getElementById("login-shell").style.display = "none";
+        document.getElementById("admin-shell").classList.add("authenticated");
+        renderStats();
+        renderWorkspace();
+      } else {
+        showToast("PIN salah");
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("dk_admin_auth");
+      document.getElementById("admin-shell").classList.remove("authenticated");
+      document.getElementById("login-shell").style.display = "flex";
+      document.getElementById("pin-input").value = "";
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      editingMenuId = null;
+      editingCateringId = null;
+      editingAddonIdx = null;
+      quickCompMenuId = null;
+      quickCatChecklistId = null;
+
+      const titles = {
+        umum: "Tampilan & Kontak",
+        hero: "Hero & Tentang Kami",
+        menu: "Menu, Komposisi & Favorit",
+        katering: "Paket Katering & Nasi Box",
+        konten: "Testimoni & Galeri Masakan",
+        backup: "Publikasi & Cadangan Data"
+      };
+      document.getElementById("topbar-heading").textContent = titles[tab] || "Dashboard";
+      document.querySelectorAll(".side-nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      renderWorkspace();
+    }
+
+    function renderStats() {
+      document.getElementById("stats-grid").innerHTML = `
+        <div class="stat-card"><span>Total Hidangan</span><strong>${siteState.menus.length}</strong></div>
+        <div class="stat-card"><span>Kategori Menu</span><strong>${siteState.categories.length}</strong></div>
+        <div class="stat-card"><span>Paket Katering</span><strong>${siteState.cateringPackages.length}</strong></div>
+        <div class="stat-card"><span>Testimoni &amp; Galeri</span><strong>${siteState.testimonials.length + siteState.gallery.length}</strong></div>
+      `;
+    }
+
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyThemePreset(presetName) {
+      const presets = {
+        "maroon-gold": { preset: "maroon-gold", bgMaroon: "#4A0D12", bgMaroonDeep: "#34080C", accentMaroon: "#6B161C", accentGold: "#E6C68A" },
+        "crimson-royal": { preset: "crimson-royal", bgMaroon: "#5A0B18", bgMaroonDeep: "#3B060F", accentMaroon: "#7F1224", accentGold: "#F0D194" },
+        "espresso-gold": { preset: "espresso-gold", bgMaroon: "#3B1810", bgMaroonDeep: "#270E09", accentMaroon: "#5C2619", accentGold: "#E6C27A" }
+      };
+      siteState.theme = Object.assign({}, presets[presetName] || presets["maroon-gold"]);
+      saveState();
+      renderWorkspace();
+      showToast("Tema warna website diperbarui");
+    }
+
+    function renderWorkspace() {
+      const box = document.getElementById("workspace-content");
+
+      if (activeTab === "umum") {
+        const curPreset = (siteState.theme && siteState.theme.preset) || "maroon-gold";
+        const bgMar = (siteState.theme && siteState.theme.bgMaroon) || "#4A0D12";
+        const accGold = (siteState.theme && siteState.theme.accentGold) || "#E6C68A";
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">Palet Warna Utama Website</h2>
+            <div class="theme-preset-grid">
+              <button type="button" class="theme-preset-btn ${curPreset === "maroon-gold" ? "active" : ""}" onclick="applyThemePreset('maroon-gold')">
+                <span class="theme-swatch" style="background:#4A0D12;"></span>
+                <span>Marun Klasik &amp; Emas</span>
+              </button>
+              <button type="button" class="theme-preset-btn ${curPreset === "crimson-royal" ? "active" : ""}" onclick="applyThemePreset('crimson-royal')">
+                <span class="theme-swatch" style="background:#7F1224;"></span>
+                <span>Merah Delima &amp; Emas</span>
+              </button>
+              <button type="button" class="theme-preset-btn ${curPreset === "espresso-gold" ? "active" : ""}" onclick="applyThemePreset('espresso-gold')">
+                <span class="theme-swatch" style="background:#3B1810;"></span>
+                <span>Cokelat Rempah &amp; Emas</span>
+              </button>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Warna Latar Utama</label>
+                <input type="color" id="adm-color-bg" class="form-control" style="height:42px; padding:4px;" value="${escapeHtml(bgMar)}" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Warna Aksen Emas</label>
+                <input type="color" id="adm-color-gold" class="form-control" style="height:42px; padding:4px;" value="${escapeHtml(accGold)}" />
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Informasi Kontak &amp; Operasional</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nomor WhatsApp Pemesanan (awalan 62)</label>
+                <input type="text" id="adm-wa" class="form-control" value="${escapeHtml(siteState.whatsappNumber)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Jam Operasional</label>
+                <input type="text" id="adm-hours" class="form-control" value="${escapeHtml(siteState.hoursText || "")}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Alamat Dapur / Lokasi</label>
+              <input type="text" id="adm-addr" class="form-control" value="${escapeHtml(siteState.address)}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Catatan Info Katering di Footer</label>
+              <input type="text" id="adm-cat-notice" class="form-control" value="${escapeHtml(siteState.cateringNotice || "")}" />
+            </div>
+            <button type="button" class="btn-primary-maroon" onclick="saveGeneralAdmin()">Simpan Tampilan &amp; Kontak</button>
+          </div>
+        `;
+      } else if (activeTab === "hero") {
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">Bagian Utama (Hero Section)</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Teks Pembuka (Kicker)</label>
+                <input type="text" id="adm-hero-kicker" class="form-control" value="${escapeHtml(siteState.hero.kicker)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Judul Utama</label>
+                <input type="text" id="adm-hero-title" class="form-control" value="${escapeHtml(siteState.hero.title)}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subjudul</label>
+              <input type="text" id="adm-hero-sub" class="form-control" value="${escapeHtml(siteState.hero.subtitle)}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deskripsi Singkat</label>
+              <textarea id="adm-hero-desc" class="form-control" rows="2">${escapeHtml(siteState.hero.desc)}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">URL Foto Utama Hero / Unggah Gambar</label>
+              <input type="text" id="adm-hero-img" class="form-control" value="${escapeHtml(siteState.hero.image)}" />
+              <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-hero-img')" />
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Bagian Tentang Kami</h2>
+            <div class="form-group">
+              <label class="form-label">Judul Tentang Kami</label>
+              <input type="text" id="adm-about-title" class="form-control" value="${escapeHtml(siteState.about.title)}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deskripsi Tentang Kami</label>
+              <textarea id="adm-about-sub" class="form-control" rows="2">${escapeHtml(siteState.about.subtitle)}</textarea>
+            </div>
+            <button type="button" class="btn-primary-maroon" onclick="saveHeroAndAboutAdmin()">Simpan Hero &amp; Tentang</button>
+          </div>
+        `;
+      } else if (activeTab === "menu") {
+        const editTarget = editingMenuId ? siteState.menus.find(m => m.id === editingMenuId) : null;
+        const editAddon = editingAddonIdx !== null && siteState.addons[editingAddonIdx] ? siteState.addons[editingAddonIdx] : null;
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">Kategori Menu (${siteState.categories.length})</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <input type="text" id="adm-new-cat-name" class="form-control" style="flex:1; min-width:180px;" placeholder="Nama kategori baru (misal: Sayur & Lauk)" />
+              <button type="button" class="btn-primary-maroon" onclick="addCategoryAdmin()">+ Tambah Kategori</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${siteState.categories.map(cat => `
+                <span class="chip-pill">
+                  <span>${escapeHtml(cat)}</span>
+                  ${siteState.categories.length > 1 ? `<button type="button" onclick="deleteCategoryAdmin('${escapeHtml(cat)}')" style="border:none; background:none; color:#B42318; font-weight:800; cursor:pointer; padding:0;">✕</button>` : ""}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">${editTarget ? "Edit Hidangan: " + escapeHtml(editTarget.name) : "Tambah Hidangan Baru"}</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nama Hidangan</label>
+                <input type="text" id="adm-menu-name" class="form-control" value="${editTarget ? escapeHtml(editTarget.name) : ""}" placeholder="Contoh: Ayam Bakar Taliwang" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Kategori</label>
+                <input type="text" id="adm-menu-cat" class="form-control" list="adm-cat-datalist" value="${editTarget ? escapeHtml(editTarget.category) : (siteState.categories[0] || "Ayam")}" />
+                <datalist id="adm-cat-datalist">${siteState.categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join("")}</datalist>
+              </div>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Harga (Rp)</label>
+                <input type="number" id="adm-menu-price" class="form-control" value="${editTarget ? Number(editTarget.price) : 20000}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Komposisi Bawaan (pisahkan koma)</label>
+                <input type="text" id="adm-menu-comp" class="form-control" value="${editTarget ? escapeHtml((editTarget.composition || []).join(", ")) : "Lauk utama, Sambal, Lalapan"}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">URL Foto Hidangan / Unggah Foto</label>
+              <input type="text" id="adm-menu-img" class="form-control" value="${editTarget ? escapeHtml(editTarget.image) : FALLBACK_IMAGE}" />
+              <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-menu-img')" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
+              ${editTarget ? `<button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">Batal Edit</button>` : ""}
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Tambahan / Topping Global (${siteState.addons.length})</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nama Tambahan</label>
+                <input type="text" id="adm-addon-name" class="form-control" value="${editAddon ? escapeHtml(editAddon.name) : ""}" placeholder="Contoh: Perkedel Jagung" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Harga Tambahan (Rp)</label>
+                <input type="number" id="adm-addon-price" class="form-control" value="${editAddon ? Number(editAddon.price) : 4000}" />
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button type="button" class="btn-primary-maroon" onclick="saveAddonAdmin()">${editAddon ? "Simpan Tambahan" : "+ Tambah Topping"}</button>
+              ${editAddon ? `<button type="button" class="btn-secondary-soft" onclick="editingAddonIdx=null; renderWorkspace();">Batal</button>` : ""}
+            </div>
+            ${siteState.addons.map((a, idx) => `
+              <div class="admin-item-row">
+                <div style="font-size:13px;"><strong>${escapeHtml(a.name)}</strong> — <span style="color:var(--accent-maroon); font-weight:700;">+${formatRupiah(a.price)}</span></div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="admin-edit-btn" onclick="editingAddonIdx=${idx}; renderWorkspace();">Edit</button>
+                  <button type="button" class="admin-danger-btn" onclick="deleteAddonAdmin(${idx})">Hapus</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">
+              <span>Daftar Hidangan &amp; Ceklis 4 Menu Favorit (${siteState.menus.length})</span>
+              <button type="button" class="btn-primary-maroon" onclick="saveFavoritesAdmin()">Simpan 4 Menu Favorit</button>
+            </h2>
+            ${siteState.menus.map(m => {
+              const isFav = (siteState.favoriteIds || []).includes(m.id);
+              const compList = Array.isArray(m.composition) ? m.composition : [];
+              const isCompOpen = quickCompMenuId === m.id;
+              return `
+                <div class="admin-item-row" style="display:block;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                      <input type="checkbox" class="adm-fav-cb" value="${escapeHtml(m.id)}" ${isFav ? "checked" : ""} title="Tampilkan di Menu Favorit" />
+                      <img src="${escapeHtml(sanitizeImageUrl(m.image))}" alt="" class="admin-thumb" />
+                      <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:13.5px;">${escapeHtml(m.name)}</div>
+                        <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(m.category)} • ${formatRupiah(m.price)}</div>
+                        <div style="font-size:11px; color:var(--accent-maroon);">Komposisi: ${escapeHtml(compList.join(", ") || "-")}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="admin-edit-btn" onclick="quickCompMenuId=(quickCompMenuId==='${escapeHtml(m.id)}' ? null : '${escapeHtml(m.id)}'); renderWorkspace();">${isCompOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>
+                      <button type="button" class="admin-edit-btn" onclick="editingMenuId='${escapeHtml(m.id)}'; renderWorkspace();">Edit</button>
+                      <button type="button" class="admin-danger-btn" onclick="deleteMenuAdmin('${escapeHtml(m.id)}')">Hapus</button>
+                    </div>
+                  </div>
+                  ${isCompOpen ? `
+                    <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--surface-warm); border:1px solid var(--border-soft);">
+                      <div class="form-label">Ceklis Komposisi Aktif untuk ${escapeHtml(m.name)}</div>
+                      <div id="quick-comp-list-${escapeHtml(m.id)}">
+                        ${compList.map((c, cIdx) => `
+                          <label class="check-row" style="padding:4px 0;">
+                            <span><input type="checkbox" class="quick-comp-cb" value="${escapeHtml(c)}" checked /> <strong>${escapeHtml(c)}</strong></span>
+                            <button type="button" onclick="removeQuickCompItem('${escapeHtml(m.id)}', ${cIdx})" style="border:none; background:none; color:#B42318; font-weight:700; font-size:11px; cursor:pointer;">Hapus item</button>
+                          </label>
+                        `).join("")}
+                      </div>
+                      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                        <input type="text" id="quick-comp-new-${escapeHtml(m.id)}" class="form-control" style="flex:1; min-width:160px; padding:7px 10px; font-size:13px;" placeholder="Tambah item komposisi..." />
+                        <button type="button" class="btn-secondary-soft" style="padding:7px 12px; font-size:12px;" onclick="addQuickCompItem('${escapeHtml(m.id)}')">+ Item</button>
+                        <button type="button" class="btn-primary-maroon" style="padding:7px 14px; font-size:12px;" onclick="saveQuickCompChecklist('${escapeHtml(m.id)}')">Simpan Ceklis</button>
+                      </div>
+                    </div>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (activeTab === "katering") {
+        const editPkg = editingCateringId ? siteState.cateringPackages.find(p => p.id === editingCateringId) : null;
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">${editPkg ? "Edit Paket Katering: " + escapeHtml(editPkg.name) : "Tambah Paket Katering Baru"}</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nama Paket</label>
+                <input type="text" id="adm-pkg-name" class="form-control" value="${editPkg ? escapeHtml(editPkg.name) : ""}" placeholder="Contoh: Nasi Box Rapat Eksekutif" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Jenis Paket</label>
+                <select id="adm-pkg-type" class="form-control">
+                  <option value="box" ${!editPkg || editPkg.type === "box" ? "selected" : ""}>Nasi Box</option>
+                  <option value="tumpeng" ${editPkg && editPkg.type === "tumpeng" ? "selected" : ""}>Prasmanan &amp; Tumpeng</option>
+                </select>
+              </div>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Harga per Porsi / Box (Rp)</label>
+                <input type="number" id="adm-pkg-price" class="form-control" value="${editPkg ? Number(editPkg.price) : 30000}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Isi Paket (pisahkan koma)</label>
+                <input type="text" id="adm-pkg-items" class="form-control" value="${editPkg ? escapeHtml((editPkg.items || []).join(", ")) : "Nasi Putih, Lauk Utama, Sayur, Sambal, Kerupuk"}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deskripsi Paket (tampil di kartu paket katering)</label>
+              <input type="text" id="adm-pkg-desc" class="form-control" value="${editPkg ? escapeHtml(editPkg.desc) : ""}" placeholder="Cocok untuk acara kantor, syukuran, atau keluarga." />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary-maroon" onclick="saveCateringPackageAdmin()">${editPkg ? "Simpan Perubahan Paket" : "+ Tambah Paket Katering"}</button>
+              ${editPkg ? `<button type="button" class="btn-secondary-soft" onclick="editingCateringId=null; renderWorkspace();">Batal Edit</button>` : ""}
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Daftar Paket Katering (${siteState.cateringPackages.length})</h2>
+            ${siteState.cateringPackages.map(p => {
+              const pkgItems = Array.isArray(p.items) ? p.items : [];
+              const isOpen = quickCatChecklistId === p.id;
+              return `
+                <div class="admin-item-row" style="display:block;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-weight:700; font-size:14px;">${escapeHtml(p.name)} <span style="font-size:11.5px; color:var(--accent-maroon);">(${p.type === "box" ? "Nasi Box" : "Prasmanan & Tumpeng"})</span></div>
+                      <div style="font-size:12.5px; color:var(--text-muted);">${formatRupiah(p.price)} / porsi • ${escapeHtml(p.desc)}</div>
+                      <div style="font-size:11.5px; color:var(--accent-maroon); margin-top:2px;">Komposisi: ${escapeHtml(pkgItems.join(", ") || "-")}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="admin-edit-btn" onclick="quickCatChecklistId=(quickCatChecklistId==='${escapeHtml(p.id)}' ? null : '${escapeHtml(p.id)}'); renderWorkspace();">${isOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>
+                      <button type="button" class="admin-edit-btn" onclick="editingCateringId='${escapeHtml(p.id)}'; renderWorkspace();">Edit</button>
+                      <button type="button" class="admin-danger-btn" onclick="deleteCateringAdmin('${escapeHtml(p.id)}')">Hapus</button>
+                    </div>
+                  </div>
+                  ${isOpen ? `
+                    <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--surface-warm); border:1px solid var(--border-soft);">
+                      <div class="form-label">Ceklis Item Aktif untuk ${escapeHtml(p.name)}</div>
+                      <div id="quick-cat-list-${escapeHtml(p.id)}">
+                        ${pkgItems.map((it, iIdx) => `
+                          <label class="check-row" style="padding:4px 0;">
+                            <span><input type="checkbox" class="quick-cat-cb" value="${escapeHtml(it)}" checked /> <strong>${escapeHtml(it)}</strong></span>
+                            <button type="button" onclick="removeQuickCatItem('${escapeHtml(p.id)}', ${iIdx})" style="border:none; background:none; color:#B42318; font-weight:700; font-size:11px; cursor:pointer;">Hapus item</button>
+                          </label>
+                        `).join("")}
+                      </div>
+                      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                        <input type="text" id="quick-cat-new-${escapeHtml(p.id)}" class="form-control" style="flex:1; min-width:160px; padding:7px 10px; font-size:13px;" placeholder="Tambah item komposisi paket..." />
+                        <button type="button" class="btn-secondary-soft" style="padding:7px 12px; font-size:12px;" onclick="addQuickCatItem('${escapeHtml(p.id)}')">+ Item</button>
+                        <button type="button" class="btn-primary-maroon" style="padding:7px 14px; font-size:12px;" onclick="saveQuickCatChecklist('${escapeHtml(p.id)}')">Simpan Ceklis</button>
+                      </div>
+                    </div>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (activeTab === "konten") {
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">Testimoni Pelanggan (${siteState.testimonials.length})</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Nama &amp; Wilayah</label>
+                <input type="text" id="adm-testi-name" class="form-control" placeholder="Contoh: Ibu Dewi — Cibubur" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Rating</label>
+                <select id="adm-testi-rating" class="form-control">
+                  <option value="5" selected>★★★★★ (5)</option>
+                  <option value="4">★★★★ (4)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ulasan Pelanggan</label>
+              <input type="text" id="adm-testi-quote" class="form-control" placeholder="Tulis pengalaman pelanggan..." />
+            </div>
+            <button type="button" class="btn-primary-maroon" onclick="addTestimonialAdmin()">+ Tambah Testimoni</button>
+            <div style="margin-top:14px;">
+              ${siteState.testimonials.map((t, i) => `
+                <div class="admin-item-row">
+                  <div style="font-size:13px; flex:1;"><strong>${escapeHtml(t.name)}</strong>: "${escapeHtml(t.quote)}"</div>
+                  <button type="button" class="admin-danger-btn" onclick="deleteTestimonialAdmin(${i})">Hapus</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Galeri Masakan (${siteState.gallery.length})</h2>
+            <div class="admin-grid-2">
+              <div class="form-group">
+                <label class="form-label">Judul Foto</label>
+                <input type="text" id="adm-gal-title" class="form-control" placeholder="Contoh: Paket Nasi Box Kantor" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">URL Foto / Unggah File</label>
+                <input type="text" id="adm-gal-img" class="form-control" placeholder="https://..." />
+                <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-gal-img')" />
+              </div>
+            </div>
+            <button type="button" class="btn-primary-maroon" onclick="addGalleryAdmin()">+ Tambah ke Galeri</button>
+            <div style="margin-top:14px;">
+              ${siteState.gallery.map((g, i) => `
+                <div class="admin-item-row">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="${escapeHtml(sanitizeImageUrl(g.image))}" alt="" class="admin-thumb" />
+                    <strong style="font-size:13px;">${escapeHtml(g.title)}</strong>
+                  </div>
+                  <button type="button" class="admin-danger-btn" onclick="deleteGalleryAdmin(${i})">Hapus</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (activeTab === "backup") {
+        const defaultStateSnippet = "const DEFAULT_STATE = " + JSON.stringify(siteState, null, 2) + ";";
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">1. Cadangan &amp; Pulihkan Data (.json)</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Unduh atau pulihkan seluruh data menu, komposisi, katering, dan tampilan dalam format JSON.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <button type="button" class="btn-primary-maroon" onclick="exportBackupJson()">⬇ Unduh dapur-kita-backup.json</button>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Impor / Pulihkan dari File Cadangan (.json)</label>
+              <input type="file" accept="application/json" onchange="importBackupJson(this)" />
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">
+              <span>2. Kode DEFAULT_STATE Siap Publikasi (Tampil ke Semua Pelanggan)</span>
+              <button type="button" class="btn-primary-maroon" onclick="copyDefaultStateCode()">📋 Salin Kode</button>
+            </h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Salin blok kode di bawah ini lalu gantikan bagian <code>const DEFAULT_STATE = { ... };</code> pada file <code>index.html</code> sebelum mengunggah ulang ke Netlify/GitHub agar semua pengunjung langsung melihat perubahan terbaru.</p>
+            <textarea id="default-state-code-box" class="code-export-box" readonly>${escapeHtml(defaultStateSnippet)}</textarea>
+          </div>
+        `;
+      }
+    }
+
+    function handleFileUpload(input, targetInputId) {
+      if (!input.files || !input.files[0]) return;
+      compressImageFile(input.files[0], dataUrl => {
+        document.getElementById(targetInputId).value = dataUrl;
+        showToast("Gambar siap disimpan");
+      });
+    }
+
+    function saveGeneralAdmin() {
+      const bgEl = document.getElementById("adm-color-bg");
+      const goldEl = document.getElementById("adm-color-gold");
+      if (bgEl && goldEl) {
+        siteState.theme = Object.assign({}, siteState.theme, {
+          preset: "custom",
+          bgMaroon: bgEl.value,
+          accentGold: goldEl.value
+        });
+      }
+      siteState.whatsappNumber = document.getElementById("adm-wa").value.trim() || siteState.whatsappNumber;
+      siteState.hoursText = document.getElementById("adm-hours").value.trim() || siteState.hoursText;
+      siteState.address = document.getElementById("adm-addr").value.trim() || siteState.address;
+      siteState.cateringNotice = document.getElementById("adm-cat-notice").value.trim() || siteState.cateringNotice;
+      saveState();
+      showToast("Tampilan & kontak tersimpan");
+    }
+
+    function saveHeroAndAboutAdmin() {
+      siteState.hero.kicker = document.getElementById("adm-hero-kicker").value.trim() || siteState.hero.kicker;
+      siteState.hero.title = document.getElementById("adm-hero-title").value.trim() || siteState.hero.title;
+      siteState.hero.subtitle = document.getElementById("adm-hero-sub").value.trim() || siteState.hero.subtitle;
+      siteState.hero.desc = document.getElementById("adm-hero-desc").value.trim() || siteState.hero.desc;
+      siteState.hero.image = sanitizeImageUrl(document.getElementById("adm-hero-img").value.trim() || siteState.hero.image);
+      siteState.about.title = document.getElementById("adm-about-title").value.trim() || siteState.about.title;
+      siteState.about.subtitle = document.getElementById("adm-about-sub").value.trim() || siteState.about.subtitle;
+      saveState();
+      showToast("Hero & Tentang Kami diperbarui");
+    }
+
+    function addCategoryAdmin() {
+      const clean = cleanCatLabel(document.getElementById("adm-new-cat-name").value);
+      if (!clean) return showToast("Masukkan nama kategori");
+      if (!siteState.categories.includes(clean)) {
+        siteState.categories.push(clean);
+        saveState();
+        renderWorkspace();
+        showToast(`Kategori "${clean}" ditambahkan`);
+      } else {
+        showToast("Kategori sudah ada");
+      }
+    }
+
+    function deleteCategoryAdmin(cat) {
+      if (siteState.categories.length <= 1) return showToast("Minimal 1 kategori");
+      const fallbackCat = siteState.categories.find(c => c !== cat) || "Ayam";
+      siteState.categories = siteState.categories.filter(c => c !== cat);
+      siteState.menus = siteState.menus.map(m => m.category === cat ? { ...m, category: fallbackCat } : m);
+      saveState();
+      renderWorkspace();
+      showToast(`Kategori "${cat}" dihapus`);
+    }
+
+    function saveMenuFormAdmin() {
+      const name = document.getElementById("adm-menu-name").value.trim();
+      const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
+      const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));
+      const compRaw = document.getElementById("adm-menu-comp").value.trim();
+      const image = sanitizeImageUrl(document.getElementById("adm-menu-img").value.trim() || FALLBACK_IMAGE);
+      if (!name) return showToast("Nama hidangan wajib diisi");
+      const composition = compRaw ? compRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Komposisi standar"];
+      if (!siteState.categories.includes(category)) siteState.categories.push(category);
+
+      if (editingMenuId) {
+        const idx = siteState.menus.findIndex(m => m.id === editingMenuId);
+        if (idx >= 0) siteState.menus[idx] = { ...siteState.menus[idx], name, category, price, image, composition };
+        editingMenuId = null;
+        showToast("Menu berhasil diperbarui");
+      } else {
+        siteState.menus.push({ id: generateUid("menu"), name, category, price, image, composition });
+        showToast("Menu baru ditambahkan");
+      }
+      saveState();
+      renderWorkspace();
+    }
+
+    function deleteMenuAdmin(id) {
+      if (siteState.menus.length <= 1) return showToast("Minimal harus tersisa 1 menu");
+      siteState.menus = siteState.menus.filter(m => m.id !== id);
+      siteState.favoriteIds = (siteState.favoriteIds || []).filter(fid => fid !== id);
+      if (editingMenuId === id) editingMenuId = null;
+      if (quickCompMenuId === id) quickCompMenuId = null;
+      saveState();
+      renderWorkspace();
+      showToast("Menu dihapus");
+    }
+
+    function saveFavoritesAdmin() {
+      const checked = [...document.querySelectorAll(".adm-fav-cb:checked")].map(el => el.value).slice(0, 4);
+      if (!checked.length) return showToast("Pilih minimal 1 menu favorit");
+      siteState.favoriteIds = checked;
+      saveState();
+      showToast("4 Menu Favorit diperbarui");
+    }
+
+    function addQuickCompItem(menuId) {
+      const idx = siteState.menus.findIndex(m => m.id === menuId);
+      if (idx < 0) return;
+      const val = (document.getElementById("quick-comp-new-" + menuId).value || "").trim();
+      if (!val) return showToast("Masukkan nama item komposisi");
+      const cur = Array.isArray(siteState.menus[idx].composition) ? [...siteState.menus[idx].composition] : [];
+      if (!cur.includes(val)) cur.push(val);
+      siteState.menus[idx].composition = cur;
+      saveState();
+      renderWorkspace();
+    }
+
+    function removeQuickCompItem(menuId, compIdx) {
+      const idx = siteState.menus.findIndex(m => m.id === menuId);
+      if (idx < 0) return;
+      siteState.menus[idx].composition.splice(compIdx, 1);
+      saveState();
+      renderWorkspace();
+    }
+
+    function saveQuickCompChecklist(menuId) {
+      const idx = siteState.menus.findIndex(m => m.id === menuId);
+      if (idx < 0) return;
+      const checked = [...document.querySelectorAll("#quick-comp-list-" + menuId + " .quick-comp-cb:checked")].map(el => el.value.trim()).filter(Boolean);
+      siteState.menus[idx].composition = checked.length ? checked : ["Komposisi standar"];
+      saveState();
+      quickCompMenuId = null;
+      renderWorkspace();
+      showToast("Ceklis komposisi tersimpan");
+    }
+
+    function saveAddonAdmin() {
+      const name = (document.getElementById("adm-addon-name").value || "").trim();
+      const price = Math.max(500, Number(document.getElementById("adm-addon-price").value || 0));
+      if (!name) return showToast("Nama tambahan wajib diisi");
+      if (editingAddonIdx !== null && siteState.addons[editingAddonIdx]) {
+        siteState.addons[editingAddonIdx] = { name, price };
+        editingAddonIdx = null;
+      } else {
+        siteState.addons.push({ name, price });
+      }
+      saveState();
+      renderWorkspace();
+      showToast("Tambahan tersimpan");
+    }
+
+    function deleteAddonAdmin(idx) {
+      siteState.addons.splice(idx, 1);
+      editingAddonIdx = null;
+      saveState();
+      renderWorkspace();
+      showToast("Tambahan dihapus");
+    }
+
+    function saveCateringPackageAdmin() {
+      const name = document.getElementById("adm-pkg-name").value.trim();
+      const type = document.getElementById("adm-pkg-type").value;
+      const price = Math.max(5000, Number(document.getElementById("adm-pkg-price").value || 0));
+      const itemsRaw = document.getElementById("adm-pkg-items").value.trim();
+      const desc = document.getElementById("adm-pkg-desc").value.trim() || "Paket katering spesial Dapur Kita.";
+      if (!name) return showToast("Nama paket wajib diisi");
+      const items = itemsRaw ? itemsRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Nasi & Lauk Lengkap"];
+
+      if (editingCateringId) {
+        const idx = siteState.cateringPackages.findIndex(p => p.id === editingCateringId);
+        if (idx >= 0) siteState.cateringPackages[idx] = { ...siteState.cateringPackages[idx], name, type, price, items, desc };
+        editingCateringId = null;
+        showToast("Paket katering diperbarui");
+      } else {
+        siteState.cateringPackages.push({ id: generateUid("cat"), type, name, price, minQty: 15, desc, items });
+        showToast("Paket katering ditambahkan");
+      }
+      saveState();
+      renderWorkspace();
+    }
+
+    function deleteCateringAdmin(id) {
+      siteState.cateringPackages = siteState.cateringPackages.filter(p => p.id !== id);
+      if (editingCateringId === id) editingCateringId = null;
+      if (quickCatChecklistId === id) quickCatChecklistId = null;
+      saveState();
+      renderWorkspace();
+      showToast("Paket katering dihapus");
+    }
+
+    function addQuickCatItem(pkgId) {
+      const idx = siteState.cateringPackages.findIndex(p => p.id === pkgId);
+      if (idx < 0) return;
+      const val = (document.getElementById("quick-cat-new-" + pkgId).value || "").trim();
+      if (!val) return showToast("Masukkan nama item paket");
+      const cur = Array.isArray(siteState.cateringPackages[idx].items) ? [...siteState.cateringPackages[idx].items] : [];
+      if (!cur.includes(val)) cur.push(val);
+      siteState.cateringPackages[idx].items = cur;
+      saveState();
+      renderWorkspace();
+    }
+
+    function removeQuickCatItem(pkgId, itemIdx) {
+      const idx = siteState.cateringPackages.findIndex(p => p.id === pkgId);
+      if (idx < 0) return;
+      siteState.cateringPackages[idx].items.splice(itemIdx, 1);
+      saveState();
+      renderWorkspace();
+    }
+
+    function saveQuickCatChecklist(pkgId) {
+      const idx = siteState.cateringPackages.findIndex(p => p.id === pkgId);
+      if (idx < 0) return;
+      const checked = [...document.querySelectorAll("#quick-cat-list-" + pkgId + " .quick-cat-cb:checked")].map(el => el.value.trim()).filter(Boolean);
+      siteState.cateringPackages[idx].items = checked.length ? checked : ["Nasi & Lauk Lengkap"];
+      saveState();
+      quickCatChecklistId = null;
+      renderWorkspace();
+      showToast("Ceklis komposisi paket tersimpan");
+    }
+
+    function addTestimonialAdmin() {
+      const name = document.getElementById("adm-testi-name").value.trim();
+      const rating = Number(document.getElementById("adm-testi-rating").value || 5);
+      const quote = document.getElementById("adm-testi-quote").value.trim();
+      if (!name || !quote) return showToast("Nama dan ulasan wajib diisi");
+      siteState.testimonials.push({ name, rating, quote });
+      saveState();
+      renderWorkspace();
+      showToast("Testimoni ditambahkan");
+    }
+
+    function deleteTestimonialAdmin(idx) {
+      siteState.testimonials.splice(idx, 1);
+      saveState();
+      renderWorkspace();
+      showToast("Testimoni dihapus");
+    }
+
+    function addGalleryAdmin() {
+      const title = document.getElementById("adm-gal-title").value.trim();
+      const rawImage = document.getElementById("adm-gal-img").value.trim();
+      if (!title || !rawImage) return showToast("Judul dan foto wajib diisi");
+      siteState.gallery.push({ title, image: sanitizeImageUrl(rawImage) });
+      saveState();
+      renderWorkspace();
+      showToast("Foto ditambahkan ke galeri");
+    }
+
+    function deleteGalleryAdmin(idx) {
+      siteState.gallery.splice(idx, 1);
+      saveState();
+      renderWorkspace();
+      showToast("Foto galeri dihapus");
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(siteState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dapur-kita-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File cadangan JSON diunduh");
+    }
+
+    function importBackupJson(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          siteState = normalizeState(JSON.parse(e.target.result));
+          saveState();
+          renderWorkspace();
+          showToast("Data berhasil dipulihkan");
+        } catch (err) {
+          showToast("File JSON tidak valid");
+        }
+      };
+      reader.readAsText(input.files[0]);
+    }
+
+    function copyDefaultStateCode() {
+      const box = document.getElementById("default-state-code-box");
+      if (!box) return;
+      box.select();
+      navigator.clipboard.writeText(box.value).then(() => {
+        showToast("Kode DEFAULT_STATE berhasil disalin");
+      }).catch(() => {
+        document.execCommand("copy");
+        showToast("Kode DEFAULT_STATE disalin");
+      });
+    }
+
+    function resetDefaultState() {
+      localStorage.removeItem(STORAGE_KEY);
+      siteState = normalizeState(DEFAULT_STATE);
+      renderStats();
+      renderWorkspace();
+      showToast("Data dikembalikan ke pengaturan awal");
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      if (sessionStorage.getItem("dk_admin_auth") === "1") {
+        document.getElementById("login-shell").style.display = "none";
+        document.getElementById("admin-shell").classList.add("authenticated");
+        renderStats();
+        renderWorkspace();
+      }
+    });
+  </script>
+</body>
+</html>
