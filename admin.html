@@ -541,13 +541,17 @@
       <h1 class="login-title">Admin Dapur Kita</h1>
       <p class="login-sub">Masuk untuk mengelola tampilan, menu, komposisi, katering, dan cadangan data publikasi.</p>
       <div class="form-group" style="text-align:left;">
-        <label class="form-label" for="pin-input">PIN Pengelola</label>
-        <input type="password" id="pin-input" class="form-control" placeholder="Masukkan PIN (bawaan: 1234)" onkeydown="if(event.key==='Enter') handleLogin();" />
+        <label class="form-label" for="admin-email">Email Admin</label>
+        <input type="email" id="admin-email" class="form-control" placeholder="Email akun admin" autocomplete="username" onkeydown="if(event.key==='Enter') handleLogin();" />
+      </div>
+      <div class="form-group" style="text-align:left;">
+        <label class="form-label" for="admin-password">Password</label>
+        <input type="password" id="admin-password" class="form-control" placeholder="Password Supabase Auth" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleLogin();" />
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
         <button type="button" class="btn-primary-maroon" style="flex:1;" onclick="handleLogin()">Masuk Dashboard</button>
-        <button type="button" class="btn-secondary-soft" onclick="document.getElementById('pin-input').value='1234'; handleLogin();">Demo PIN</button>
       </div>
+      <p id="login-message" style="font-size:12px; color:var(--text-muted); margin:12px 0 0;" role="status"></p>
       <div style="margin-top:16px;">
         <a href="index.html" style="font-size:12.5px; font-weight:700; color:var(--accent-maroon);">← Kembali ke Halaman Pelanggan</a>
       </div>
@@ -601,7 +605,12 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://yjtbigrqvvtqurzqmfiw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_jcBjcTEjq1TOuxUuGL-8Pw_bItfIN7N";
+    const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let cloudReady = false;
     const STORAGE_KEY = "dapur_kita_site_state_v10";
     const ADMIN_PIN = "1234";
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80";
@@ -747,9 +756,24 @@
       return normalizeState(DEFAULT_STATE);
     })();
 
+    async function saveCloudState() {
+      const { error } = await cloud.from("site_state").upsert({
+        id: "main",
+        data: siteState,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "id" });
+      if (error) throw error;
+    }
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
       renderStats();
+      if (cloudReady) {
+        saveCloudState().catch(error => {
+          console.error("Supabase save:", error);
+          showToast("Gagal menyimpan ke cloud. Periksa koneksi / izin Supabase.");
+        });
+      }
     }
 
     let activeTab = "umum";
@@ -780,24 +804,65 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
-    function handleLogin() {
-      const pin = (document.getElementById("pin-input").value || "").trim();
-      if (pin === ADMIN_PIN) {
-        sessionStorage.setItem("dk_admin_auth", "1");
-        document.getElementById("login-shell").style.display = "none";
-        document.getElementById("admin-shell").classList.add("authenticated");
-        renderStats();
-        renderWorkspace();
+    async function initializeAdminSession(user) {
+      if (!user || !user.app_metadata || user.app_metadata.role !== "admin") {
+        await cloud.auth.signOut();
+        throw new Error("Akun ini belum memiliki hak admin.");
+      }
+      const { data: row, error } = await cloud.from("site_state").select("data").eq("id", "main").maybeSingle();
+      if (error) throw error;
+      const remoteData = row && row.data && typeof row.data === "object" ? row.data : {};
+      const localRaw = localStorage.getItem(STORAGE_KEY);
+      const localData = localRaw ? JSON.parse(localRaw) : null;
+      const remoteIsEmpty = !Object.keys(remoteData).length;
+      if (remoteIsEmpty && localData && typeof localData === "object" && Object.keys(localData).length) {
+        siteState = normalizeState(localData);
+        const { error: writeError } = await cloud.from("site_state").upsert({
+          id: "main", data: siteState, updated_at: new Date().toISOString()
+        }, { onConflict: "id" });
+        if (writeError) throw writeError;
+        showToast("Data lama berhasil dipindahkan ke cloud.");
+      } else if (!remoteIsEmpty) {
+        siteState = normalizeState(remoteData);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState));
       } else {
-        showToast("PIN salah");
+        siteState = normalizeState(DEFAULT_STATE);
+      }
+      cloudReady = true;
+      document.getElementById("login-shell").style.display = "none";
+      document.getElementById("admin-shell").classList.add("authenticated");
+      document.querySelector(".topbar-sub").textContent = "Perubahan tersimpan ke Supabase dan dapat dilihat pelanggan.";
+      renderAll();
+      renderStats();
+      renderWorkspace();
+    }
+
+    async function handleLogin() {
+      const email = (document.getElementById("admin-email").value || "").trim();
+      const password = document.getElementById("admin-password").value || "";
+      const message = document.getElementById("login-message");
+      message.textContent = "Memeriksa akun...";
+      const { data, error } = await cloud.auth.signInWithPassword({ email, password });
+      if (error) {
+        message.textContent = "Login gagal. Periksa email dan password.";
+        return;
+      }
+      try {
+        await initializeAdminSession(data.user);
+      } catch (err) {
+        message.textContent = err.message || "Tidak dapat memuat data cloud.";
+        await cloud.auth.signOut();
       }
     }
 
-    function logoutAdmin() {
-      sessionStorage.removeItem("dk_admin_auth");
+    async function logoutAdmin() {
+      cloudReady = false;
+      await cloud.auth.signOut();
       document.getElementById("admin-shell").classList.remove("authenticated");
       document.getElementById("login-shell").style.display = "flex";
-      document.getElementById("pin-input").value = "";
+      document.getElementById("admin-email").value = "";
+      document.getElementById("admin-password").value = "";
+      document.getElementById("login-message").textContent = "Anda sudah keluar.";
     }
 
     function switchTab(tab) {
@@ -1561,12 +1626,14 @@
       showToast("Data dikembalikan ke pengaturan awal");
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
-      if (sessionStorage.getItem("dk_admin_auth") === "1") {
-        document.getElementById("login-shell").style.display = "none";
-        document.getElementById("admin-shell").classList.add("authenticated");
-        renderStats();
-        renderWorkspace();
+    document.addEventListener("DOMContentLoaded", async function () {
+      const { data } = await cloud.auth.getSession();
+      if (data && data.session) {
+        try { await initializeAdminSession(data.session.user); }
+        catch (error) {
+          document.getElementById("login-message").textContent = error.message || "Silakan login kembali.";
+          await cloud.auth.signOut();
+        }
       }
     });
   </script>
