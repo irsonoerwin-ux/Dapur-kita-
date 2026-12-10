@@ -2540,7 +2540,11 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://yjtbigrqvvtqurzqmfiw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_jcBjcTEjq1TOuxUuGL-8Pw_bItfIN7N";
+    const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const STORAGE_KEY = "dapur_kita_site_state_v10";
     const ADMIN_PIN = "1234";
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80";
@@ -4210,7 +4214,16 @@
       updateCartBadges();
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", async function () {
+      try {
+        const { data, error } = await cloud.from("site_state").select("data").eq("id", "main").maybeSingle();
+        if (!error && data && data.data && typeof data.data === "object" && Object.keys(data.data).length) {
+          siteState = normalizeState(data.data);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
+        }
+      } catch (error) {
+        console.warn("Supabase belum dapat dimuat; memakai data lokal.", error);
+      }
       document.getElementById("open-mobile-nav-btn").addEventListener("click", openMobileNav);
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
