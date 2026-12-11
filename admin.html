@@ -1429,6 +1429,13 @@
           } else {
             showToast("Foto berhasil diunggah. Isi nama menu lalu simpan agar tampil di halaman pelanggan.");
           }
+        } else if (targetInputId === "adm-gal-img") {
+          const titleInput = document.getElementById("adm-gal-title");
+          if (titleInput && titleInput.value.trim()) {
+            await addGalleryAdmin();
+          } else {
+            showToast("Foto berhasil diunggah. Isi judul foto lalu klik Tambah ke Galeri.");
+          }
         } else {
           showToast("Gambar berhasil diunggah. Simpan formulir untuk menerapkan perubahan.");
         }
@@ -1684,14 +1691,24 @@
       showToast("Testimoni dihapus");
     }
 
-    function addGalleryAdmin() {
-      const title = document.getElementById("adm-gal-title").value.trim();
-      const rawImage = document.getElementById("adm-gal-img").value.trim();
+    async function addGalleryAdmin() {
+      const titleInput = document.getElementById("adm-gal-title");
+      const imageInput = document.getElementById("adm-gal-img");
+      const title = titleInput ? titleInput.value.trim() : "";
+      const rawImage = imageInput ? imageInput.value.trim() : "";
       if (!title || !rawImage) return showToast("Judul dan foto wajib diisi");
+
+      const previousGallery = [...siteState.gallery];
       siteState.gallery.push({ title, image: sanitizeImageUrl(rawImage) });
-      saveState();
+      const saved = await saveState();
+      if (!saved) {
+        siteState.gallery = previousGallery;
+        renderWorkspace();
+        return;
+      }
+
       renderWorkspace();
-      showToast("Foto ditambahkan ke galeri");
+      showToast("Foto galeri berhasil disimpan ke cloud dan akan tampil di halaman pelanggan.");
     }
 
     function deleteGalleryAdmin(idx) {
