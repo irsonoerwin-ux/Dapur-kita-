@@ -769,10 +769,17 @@
 
     let cloudSaveQueue = Promise.resolve();
     async function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
-      renderStats();
-      if (!cloudReady) throw new Error("Koneksi cloud belum siap. Silakan login ulang.");
+      // Simpan snapshot lokal terlebih dahulu agar perubahan tidak hilang saat koneksi terputus.
       const snapshot = JSON.parse(JSON.stringify(siteState));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+      renderStats();
+
+      if (!cloudReady) {
+        showToast("Gagal menyimpan ke cloud: sesi admin belum siap. Silakan login ulang.");
+        return false;
+      }
+
+      // Antrikan penulisan agar perubahan berurutan tidak saling menimpa.
       cloudSaveQueue = cloudSaveQueue.catch(() => {}).then(async () => {
         const { error } = await cloud.from("site_state").upsert({
           id: "main",
@@ -781,8 +788,16 @@
         }, { onConflict: "id" });
         if (error) throw error;
       });
-      await cloudSaveQueue;
-      return true;
+
+      try {
+        await cloudSaveQueue;
+        showToast("Perubahan berhasil tersimpan ke cloud dan akan tampil di website pelanggan.");
+        return true;
+      } catch (error) {
+        console.error("Gagal menyimpan perubahan website ke Supabase:", error);
+        showToast("Gagal menyimpan ke cloud. Periksa koneksi dan izin tabel site_state, lalu coba lagi.");
+        return false;
+      }
     }
 
     let activeTab = "umum";
