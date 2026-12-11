@@ -829,10 +829,26 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
+    cloud.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        cloudReady = false;
+        const adminShell = document.getElementById("admin-shell");
+        const loginShell = document.getElementById("login-shell");
+        if (adminShell) adminShell.classList.remove("authenticated");
+        if (loginShell) loginShell.style.display = "flex";
+      }
+    });
+
     async function initializeAdminSession(user) {
+      cloudReady = false;
       if (!user || !user.app_metadata || user.app_metadata.role !== "admin") {
         await cloud.auth.signOut();
         throw new Error("Akun ini belum memiliki hak admin.");
+      }
+      const { data: sessionData, error: sessionError } = await cloud.auth.getSession();
+      const session = sessionData && sessionData.session;
+      if (sessionError || !session || !session.access_token || session.user.id !== user.id) {
+        throw new Error("Sesi login Supabase tidak tersedia. Silakan login kembali.");
       }
       const { data: row, error } = await cloud.from("site_state").select("data").eq("id", "main").maybeSingle();
       if (error) throw error;
@@ -853,13 +869,15 @@
       } else {
         siteState = normalizeState(DEFAULT_STATE);
       }
-      cloudReady = true;
-      document.getElementById("login-shell").style.display = "none";
+
       document.getElementById("admin-shell").classList.add("authenticated");
       document.querySelector(".topbar-sub").textContent = "Perubahan tersimpan ke Supabase dan dapat dilihat pelanggan.";
       renderAll();
       renderStats();
       renderWorkspace();
+
+      cloudReady = true;
+      document.getElementById("login-shell").style.display = "none";
     }
 
     async function sendPasswordRecovery() {
@@ -891,6 +909,9 @@
       try {
         await initializeAdminSession(data.user);
       } catch (err) {
+        cloudReady = false;
+        document.getElementById("admin-shell").classList.remove("authenticated");
+        document.getElementById("login-shell").style.display = "flex";
         message.textContent = err.message || "Tidak dapat memuat data cloud.";
         await cloud.auth.signOut();
       }
@@ -1417,10 +1438,36 @@
         const blob = await (await fetch(dataUrl)).blob();
         const ext = "jpg";
         const path = "menu-assets/" + Date.now() + "-" + generateUid("img") + "." + ext;
-        const { error: uploadError } = await cloud.storage
-          .from("site-images")
-          .upload(path, blob, { contentType: "image/jpeg", upsert: false });
-        if (uploadError) throw uploadError;
+        // Ambil sesi terbaru tepat sebelum upload. Jangan pernah mengirim upload
+        // dengan publishable key saja karena itu akan terbaca sebagai role anon.
+        const { data: sessionData, error: sessionError } = await cloud.auth.getSession();
+        const session = sessionData && sessionData.session;
+        if (sessionError || !session || !session.access_token ||
+            !session.user || !session.user.app_metadata ||
+            session.user.app_metadata.role !== "admin") {
+          cloudReady = false;
+          throw new Error("Sesi admin sudah berakhir atau tidak valid. Login ulang sebelum mengunggah.");
+        }
+
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        const uploadResponse = await fetch(
+          SUPABASE_URL + "/storage/v1/object/site-images/" + encodedPath,
+          {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + session.access_token,
+              "Content-Type": "image/jpeg",
+              "x-upsert": "false"
+            },
+            body: blob
+          }
+        );
+        if (!uploadResponse.ok) {
+          let uploadDetails = {};
+          try { uploadDetails = await uploadResponse.json(); } catch (_) {}
+          throw new Error(uploadDetails.message || uploadDetails.error || ("Storage menolak upload (HTTP " + uploadResponse.status + ")."));
+        }
 
         const { data: publicData } = cloud.storage.from("site-images").getPublicUrl(path);
         if (!publicData || !publicData.publicUrl) throw new Error("URL gambar publik tidak berhasil dibuat.");
@@ -1782,6 +1829,9 @@
       if (data && data.session) {
         try { await initializeAdminSession(data.session.user); }
         catch (error) {
+          cloudReady = false;
+          document.getElementById("admin-shell").classList.remove("authenticated");
+          document.getElementById("login-shell").style.display = "flex";
           document.getElementById("login-message").textContent = error.message || "Silakan login kembali.";
           await cloud.auth.signOut();
         }
