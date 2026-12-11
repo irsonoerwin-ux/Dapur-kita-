@@ -1418,7 +1418,20 @@
         if (!target) throw new Error("Kolom gambar tidak ditemukan. Buka kembali formulir menu.");
         target.value = publicData.publicUrl;
         target.dispatchEvent(new Event("change", { bubbles: true }));
-        showToast("Gambar berhasil diunggah. Klik Simpan untuk menerapkan ke menu.");
+
+        // Untuk foto menu, langsung simpan data menu ke Supabase setelah upload.
+        // Jika nama menu belum diisi, biarkan URL pada formulir agar admin dapat
+        // melengkapi detail menu sebelum menyimpannya.
+        if (targetInputId === "adm-menu-img") {
+          const nameInput = document.getElementById("adm-menu-name");
+          if (nameInput && nameInput.value.trim()) {
+            await saveMenuFormAdmin();
+          } else {
+            showToast("Foto berhasil diunggah. Isi nama menu lalu simpan agar tampil di halaman pelanggan.");
+          }
+        } else {
+          showToast("Gambar berhasil diunggah. Simpan formulir untuk menerapkan perubahan.");
+        }
       } catch (error) {
         console.error("Gagal mengunggah gambar:", error);
         showToast("Upload gagal: " + (error.message || error.error_description || "Periksa bucket dan izin Storage."));
