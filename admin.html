@@ -768,27 +768,21 @@
     }
 
     let cloudSaveQueue = Promise.resolve();
-    function saveState() {
+    async function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
       renderStats();
-      if (cloudReady) {
-        const snapshot = JSON.parse(JSON.stringify(siteState));
-        cloudSaveQueue = cloudSaveQueue
-          .catch(() => {})
-          .then(async () => {
-            const { error } = await cloud.from("site_state").upsert({
-              id: "main",
-              data: snapshot,
-              updated_at: new Date().toISOString()
-            }, { onConflict: "id" });
-            if (error) throw error;
-            showToast("Perubahan berhasil disimpan dan siap ditampilkan kepada pelanggan.");
-          })
-          .catch(error => {
-            console.error("Supabase save:", error);
-            showToast("Gagal menyimpan ke cloud: " + (error.message || "Periksa izin Supabase."));
-          });
-      }
+      if (!cloudReady) throw new Error("Koneksi cloud belum siap. Silakan login ulang.");
+      const snapshot = JSON.parse(JSON.stringify(siteState));
+      cloudSaveQueue = cloudSaveQueue.catch(() => {}).then(async () => {
+        const { error } = await cloud.from("site_state").upsert({
+          id: "main",
+          data: snapshot,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "id" });
+        if (error) throw error;
+      });
+      await cloudSaveQueue;
+      return true;
     }
 
     let activeTab = "umum";
@@ -1417,7 +1411,7 @@
       showToast(`Kategori "${cat}" dihapus`);
     }
 
-    function saveMenuFormAdmin() {
+    async function saveMenuFormAdmin() {
       const name = document.getElementById("adm-menu-name").value.trim();
       const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
       const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));
@@ -1426,18 +1420,27 @@
       if (!name) return showToast("Nama hidangan wajib diisi");
       const composition = compRaw ? compRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Komposisi standar"];
       if (!siteState.categories.includes(category)) siteState.categories.push(category);
-
+      const previousState = JSON.parse(JSON.stringify(siteState));
       if (editingMenuId) {
         const idx = siteState.menus.findIndex(m => m.id === editingMenuId);
         if (idx >= 0) siteState.menus[idx] = { ...siteState.menus[idx], name, category, price, image, composition };
         editingMenuId = null;
-        showToast("Menu berhasil diperbarui");
       } else {
         siteState.menus.push({ id: generateUid("menu"), name, category, price, image, composition });
-        showToast("Menu baru ditambahkan");
       }
-      saveState();
-      renderWorkspace();
+      const button = document.querySelector('button[onclick="saveMenuFormAdmin()"]');
+      if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
+      try {
+        await saveState();
+        showToast("Menu berhasil disimpan ke Supabase.");
+        renderWorkspace();
+      } catch (error) {
+        siteState = normalizeState(previousState);
+        if (button) { button.disabled = false; button.textContent = "Coba Simpan Lagi"; }
+        console.error("Gagal menyimpan menu:", error);
+        showToast("Menu gagal disimpan ke cloud: " + (error.message || "Periksa koneksi dan izin database."));
+        renderWorkspace();
+      }
     }
 
     function deleteMenuAdmin(id) {
