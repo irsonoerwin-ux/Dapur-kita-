@@ -1366,12 +1366,65 @@
       }
     }
 
-    function handleFileUpload(input, targetInputId) {
-      if (!input.files || !input.files[0]) return;
-      compressImageFile(input.files[0], dataUrl => {
-        document.getElementById(targetInputId).value = dataUrl;
-        showToast("Gambar siap disimpan");
-      });
+    async function handleFileUpload(input, targetInputId) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")) {
+        showToast("File harus berupa gambar.");
+        input.value = "";
+        return;
+      }
+      if (!cloudReady) {
+        showToast("Sesi admin belum siap. Login ulang sebelum mengunggah gambar.");
+        input.value = "";
+        return;
+      }
+
+      showToast("Mengunggah gambar...");
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("File gambar tidak dapat dibaca."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Format gambar tidak dapat diproses."));
+            img.onload = () => {
+              const maxW = 1200;
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext("2d");
+              if (!ctx) return reject(new Error("Browser tidak mendukung pemrosesan gambar."));
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const blob = await (await fetch(dataUrl)).blob();
+        const ext = "jpg";
+        const path = "menu-assets/" + Date.now() + "-" + generateUid("img") + "." + ext;
+        const { error: uploadError } = await cloud.storage
+          .from("site-images")
+          .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+        if (uploadError) throw uploadError;
+
+        const { data: publicData } = cloud.storage.from("site-images").getPublicUrl(path);
+        if (!publicData || !publicData.publicUrl) throw new Error("URL gambar publik tidak berhasil dibuat.");
+        const target = document.getElementById(targetInputId);
+        if (!target) throw new Error("Kolom gambar tidak ditemukan. Buka kembali formulir menu.");
+        target.value = publicData.publicUrl;
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+        showToast("Gambar berhasil diunggah. Klik Simpan untuk menerapkan ke menu.");
+      } catch (error) {
+        console.error("Gagal mengunggah gambar:", error);
+        showToast("Upload gagal: " + (error.message || error.error_description || "Periksa bucket dan izin Storage."));
+      } finally {
+        input.value = "";
+      }
     }
 
     function saveGeneralAdmin() {
