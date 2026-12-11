@@ -3136,10 +3136,12 @@
 
       const safeHeroImg = sanitizeImageUrl(siteState.hero.image);
 
-      document.getElementById("catering-packages-grid").innerHTML = list.map(pkg => `
+      document.getElementById("catering-packages-grid").innerHTML = list.map(pkg => {
+        const packageImage = sanitizeImageUrl(pkg.image || safeHeroImg);
+        return `
         <article class="catering-card">
           <div class="catering-thumb" style="cursor:pointer;" onclick="openCateringCalculator('${escapeHtml(pkg.id)}')" title="Klik untuk lihat & atur komposisi paket">
-            <img src="${escapeHtml(safeHeroImg)}" alt="${escapeHtml(pkg.name)}" loading="lazy" />
+            <img src="${escapeHtml(packageImage)}" alt="${escapeHtml(pkg.name)}" loading="lazy" />
             <span class="catering-type-pill">${pkg.type === "box" ? "Nasi Box" : "Prasmanan & Tumpeng"}</span>
           </div>
           <div class="catering-body">
@@ -3157,7 +3159,8 @@
             </div>
           </div>
         </article>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function openCateringCalculator(pkgId) {
