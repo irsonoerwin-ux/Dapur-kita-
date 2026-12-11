@@ -1675,7 +1675,7 @@
       showToast("Tambahan dihapus");
     }
 
-    function saveCateringPackageAdmin() {
+    async function saveCateringPackageAdmin() {
       const name = document.getElementById("adm-pkg-name").value.trim();
       const type = document.getElementById("adm-pkg-type").value;
       const price = Math.max(5000, Number(document.getElementById("adm-pkg-price").value || 0));
