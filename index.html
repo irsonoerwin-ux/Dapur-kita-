@@ -4214,16 +4214,25 @@
       updateCartBadges();
     }
 
-    document.addEventListener("DOMContentLoaded", async function () {
+    let lastCloudUpdatedAt = null;
+    async function refreshCustomerData(silent = true) {
       try {
-        const { data, error } = await cloud.from("site_state").select("data").eq("id", "main").maybeSingle();
-        if (!error && data && data.data && typeof data.data === "object" && Object.keys(data.data).length) {
-          siteState = normalizeState(data.data);
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
-        }
+        const { data: row, error } = await cloud.from("site_state")
+          .select("data, updated_at").eq("id", "main").maybeSingle();
+        if (error) throw error;
+        if (!row || !row.data || typeof row.data !== "object" || !Object.keys(row.data).length) return;
+        if (lastCloudUpdatedAt === row.updated_at) return;
+        lastCloudUpdatedAt = row.updated_at;
+        siteState = normalizeState(row.data);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
+        renderAll();
       } catch (error) {
-        console.warn("Supabase belum dapat dimuat; memakai data lokal.", error);
+        console.warn("Gagal memperbarui data pelanggan dari Supabase.", error);
       }
+    }
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      await refreshCustomerData(false);
       document.getElementById("open-mobile-nav-btn").addEventListener("click", openMobileNav);
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
@@ -4236,6 +4245,8 @@
         }
       });
       renderAll();
+      // Polling ringan agar halaman pelanggan menerima perubahan Admin tanpa reload.
+      window.setInterval(() => refreshCustomerData(true), 5000);
     });
   </script>
 </body>
