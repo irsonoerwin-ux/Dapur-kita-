@@ -4245,8 +4245,16 @@
         }
       });
       renderAll();
-      // Polling ringan agar halaman pelanggan menerima perubahan Admin tanpa reload.
-      window.setInterval(() => refreshCustomerData(true), 5000);
+      // Sinkronisasi berkala sebagai fallback jika koneksi Realtime tidak tersedia.
+      window.setInterval(() => {
+        if (!document.hidden) refreshCustomerData(true);
+      }, 5000);
+
+      // Ambil data terbaru segera saat pelanggan kembali membuka tab/website.
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshCustomerData(true);
+      });
+      window.addEventListener("focus", () => refreshCustomerData(true));
     });
   </script>
 </body>
