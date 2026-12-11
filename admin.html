@@ -1369,12 +1369,22 @@
     async function handleFileUpload(input, targetInputId) {
       const file = input && input.files && input.files[0];
       if (!file) return;
+      let status = input.nextElementSibling;
+      if (!status || !status.classList.contains("upload-status")) {
+        status = document.createElement("small");
+        status.className = "upload-status";
+        status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#7A5A25;";
+        input.insertAdjacentElement("afterend", status);
+      }
+      status.textContent = "Memproses: " + file.name;
       if (!file.type || !file.type.startsWith("image/")) {
+        status.textContent = "Gagal: file harus berupa gambar.";
         showToast("File harus berupa gambar.");
         input.value = "";
         return;
       }
       if (!cloudReady) {
+        status.textContent = "Gagal: sesi admin belum siap. Login ulang.";
         showToast("Sesi admin belum siap. Login ulang sebelum mengunggah gambar.");
         input.value = "";
         return;
@@ -1418,6 +1428,7 @@
         if (!target) throw new Error("Kolom gambar tidak ditemukan. Buka kembali formulir menu.");
         target.value = publicData.publicUrl;
         target.dispatchEvent(new Event("change", { bubbles: true }));
+        status.textContent = "Berhasil diunggah: " + file.name;
 
         // Untuk foto menu, langsung simpan data menu ke Supabase setelah upload.
         // Jika nama menu belum diisi, biarkan URL pada formulir agar admin dapat
@@ -1441,8 +1452,9 @@
         }
       } catch (error) {
         console.error("Gagal mengunggah gambar:", error);
-        showToast("Upload gagal: " + (error.message || error.error_description || "Periksa bucket dan izin Storage."));
-      } finally {
+        const reason = error.message || error.error_description || "Periksa bucket dan izin Storage.";
+        status.textContent = "Upload gagal: " + reason;
+        showToast("Upload gagal: " + reason);
         input.value = "";
       }
     }
