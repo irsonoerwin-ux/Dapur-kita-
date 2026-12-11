@@ -767,14 +767,27 @@
       if (error) throw error;
     }
 
+    let cloudSaveQueue = Promise.resolve();
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(siteState)); } catch (e) {}
       renderStats();
       if (cloudReady) {
-        saveCloudState().catch(error => {
-          console.error("Supabase save:", error);
-          showToast("Gagal menyimpan ke cloud. Periksa koneksi / izin Supabase.");
-        });
+        const snapshot = JSON.parse(JSON.stringify(siteState));
+        cloudSaveQueue = cloudSaveQueue
+          .catch(() => {})
+          .then(async () => {
+            const { error } = await cloud.from("site_state").upsert({
+              id: "main",
+              data: snapshot,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "id" });
+            if (error) throw error;
+            showToast("Perubahan berhasil disimpan dan siap ditampilkan kepada pelanggan.");
+          })
+          .catch(error => {
+            console.error("Supabase save:", error);
+            showToast("Gagal menyimpan ke cloud: " + (error.message || "Periksa izin Supabase."));
+          });
       }
     }
 
