@@ -795,7 +795,8 @@
         return true;
       } catch (error) {
         console.error("Gagal menyimpan perubahan website ke Supabase:", error);
-        showToast("Gagal menyimpan ke cloud. Periksa koneksi dan izin tabel site_state, lalu coba lagi.");
+        const detail = error && (error.message || error.details || error.hint || error.code);
+        showToast("Gagal menyimpan ke Supabase: " + (detail || "Periksa koneksi dan izin tabel site_state."));
         return false;
       }
     }
@@ -1446,7 +1447,13 @@
       const button = document.querySelector('button[onclick="saveMenuFormAdmin()"]');
       if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
       try {
-        await saveState();
+        const saved = await saveState();
+        if (!saved) {
+          siteState = normalizeState(previousState);
+          if (button) { button.disabled = false; button.textContent = "Coba Simpan Lagi"; }
+          renderWorkspace();
+          return;
+        }
         showToast("Menu berhasil disimpan ke Supabase.");
         renderWorkspace();
       } catch (error) {
