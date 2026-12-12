@@ -1227,7 +1227,8 @@
                       <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
                         <input type="text" id="quick-comp-new-${escapeHtml(m.id)}" class="form-control" style="flex:1; min-width:160px; padding:7px 10px; font-size:13px;" placeholder="Tambah item komposisi..." />
                         <button type="button" class="btn-secondary-soft" style="padding:7px 12px; font-size:12px;" onclick="addQuickCompItem('${escapeHtml(m.id)}')">+ Item</button>
-                        <button type="button" class="btn-primary-maroon" style="padding:7px 14px; font-size:12px;" onclick="saveQuickCompChecklist('${escapeHtml(m.id)}')">Simpan Ceklis</button>
+                        <button type="button" class="btn-secondary-soft" style="padding:7px 12px; font-size:12px;" onclick="saveQuickCompChecklist('${escapeHtml(m.id)}')">Simpan Ceklis</button>
+                        <button type="button" class="btn-primary-maroon" style="padding:7px 14px; font-size:12px;" onclick="mergeQuickCompToGlobalAddons('${escapeHtml(m.id)}')">Gabungkan ke Tambahan / Topping Global</button>
                       </div>
                     </div>
                   ` : ""}
@@ -1682,6 +1683,33 @@
       quickCompMenuId = null;
       renderWorkspace();
       showToast("Ceklis komposisi tersimpan");
+    }
+
+    async function mergeQuickCompToGlobalAddons(menuId) {
+      const idx = siteState.menus.findIndex(m => m.id === menuId);
+      if (idx < 0) return;
+      const checked = [...document.querySelectorAll("#quick-comp-list-" + menuId + " .quick-comp-cb:checked")]
+        .map(el => el.value.trim()).filter(Boolean);
+      if (!checked.length) return showToast("Centang minimal 1 komposisi terlebih dahulu");
+
+      siteState.menus[idx].composition = checked;
+      if (!Array.isArray(siteState.addons)) siteState.addons = [];
+      const existingNames = new Set(siteState.addons.map(a => String(a.name || "").trim().toLocaleLowerCase()));
+      let added = 0;
+      checked.forEach(name => {
+        const key = name.toLocaleLowerCase();
+        if (!existingNames.has(key)) {
+          siteState.addons.push({ name, price: 0 });
+          existingNames.add(key);
+          added += 1;
+        }
+      });
+
+      const saved = await saveState();
+      if (!saved) return showToast("Komposisi belum berhasil disinkronkan ke cloud. Coba simpan kembali.");
+      quickCompMenuId = null;
+      renderWorkspace();
+      showToast(added ? added + " komposisi digabung ke Tambahan / Topping Global (harga awal Rp0)" : "Komposisi sudah ada di Tambahan / Topping Global");
     }
 
     function saveAddonAdmin() {
