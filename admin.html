@@ -1152,6 +1152,7 @@
             </div>
           </div>
 
+          ${selectedAdminMenuCategory === "Sayuran Siap Saji" || (editTarget && editTarget.category === "Sayuran Siap Saji") ? "" : `
           <div class="admin-card">
             <h2 class="card-heading">Tambahan / Topping Global (${siteState.addons.length})</h2>
             <div class="admin-grid-2">
@@ -1177,7 +1178,7 @@
                 </div>
               </div>
             `).join("")}
-          </div>
+          </div>`}
 
           <div class="admin-card">
             <h2 class="card-heading">
