@@ -1172,7 +1172,7 @@
               </div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-              <button type="button" class="btn-primary-maroon" onclick="saveAddonAdmin()">${editAddon ? "Simpan Tambahan" : "+ Tambah Topping"}</button>
+              <button type="button" class="btn-primary-maroon" onclick="saveAddonAdmin()">${editAddon ? "Simpan Tambahan" : "Tambah Komposisi"}</button>
               ${editAddon ? `<button type="button" class="btn-secondary-soft" onclick="editingAddonIdx=null; renderWorkspace();">Batal</button>` : ""}
             </div>
             ${siteState.addons.map((a, idx) => `
