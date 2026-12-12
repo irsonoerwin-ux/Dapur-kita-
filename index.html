@@ -2969,6 +2969,7 @@
       const item = siteState.menus.find(m => m.id === menuId);
       if (!item) return;
 
+      const isVegetable = item.category === "Sayuran Siap Saji";
       const compChecks = (item.composition || []).map(c => `
         <label class="check-row">
           <span><input type="checkbox" class="comp-cb" value="${escapeHtml(c)}" checked /> ${escapeHtml(c)}</span>
@@ -2992,6 +2993,11 @@
             <div style="font-size:17px; font-weight:800;">${formatRupiah(item.price)}</div>
           </div>
         </div>
+        ${isVegetable ? `
+        <div class="checklist-box">
+          <div class="form-label">Deskripsi</div>
+          <div style="font-size:13px; line-height:1.5; color:var(--text-main);">${escapeHtml(item.description || "Sayuran siap saji, dijual per porsi.")}</div>
+        </div>` : `
         <div class="checklist-box">
           <div class="form-label">Checklist Komposisi</div>
           ${compChecks}
@@ -2999,7 +3005,7 @@
         <div class="checklist-box">
           <div class="form-label">Tambahan / Topping</div>
           ${addonChecks}
-        </div>
+        </div>`}
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label" for="comp-custom-note">Catatan Tambahan</label>
           <input type="text" id="comp-custom-note" class="form-control" placeholder="Contoh: pedas sedang, pisah sambal" />
@@ -3007,9 +3013,9 @@
       `;
 
       document.getElementById("comp-add-cart-btn").onclick = function () {
-        const checkedComp = [...document.querySelectorAll(".comp-cb:checked")].map(el => el.value);
+        const checkedComp = isVegetable ? [] : [...document.querySelectorAll(".comp-cb:checked")].map(el => el.value);
         let extraTotal = 0;
-        const checkedAddons = [...document.querySelectorAll(".addon-cb:checked")].map(el => {
+        const checkedAddons = isVegetable ? [] : [...document.querySelectorAll(".addon-cb:checked")].map(el => {
           extraTotal += Number(el.dataset.price || 0);
           return el.value;
         });
@@ -3024,7 +3030,7 @@
           name: item.name,
           unitPrice: Number(item.price) + extraTotal,
           qty: 1,
-          note: parts.join(" • ") || "Komposisi standar"
+          note: parts.join(" • ") || (isVegetable ? "" : "Komposisi standar")
         });
         closeModal("composition-modal");
         showToast(`${item.name} masuk ke keranjang`);
