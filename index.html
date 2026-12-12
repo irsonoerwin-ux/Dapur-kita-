@@ -2595,7 +2595,7 @@
       categories: ["Ayam", "Ikan", "Bebek", "Sayuran Siap Saji"],
       favoriteIds: ["ayam-1", "ayam-2", "ikan-1", "bebek-1"],
       menus: [
-        { id: "ayam-1", name: "Paha Ayam Goreng Kremes", category: "Ayam", price: 18000, image: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=700&q=80", composition: ["Paha ayam ungkep rempah", "Kremesan renyah", "Sambal bawang", "Lalapan segar"] },
+        { id: "ayam-1", name: "Paha Ayam Goreng Kremes", category: "Ayam", price: 21000, image: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=700&q=80", composition: ["Paha ayam ungkep rempah", "Kremesan renyah", "Sambal bawang", "Lalapan segar"] },
         { id: "ayam-2", name: "Dada Ayam Bakar Madu", category: "Ayam", price: 19500, image: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=700&q=80", composition: ["Dada ayam bakar bumbu madu", "Sambal terasi", "Lalapan segar"] },
         { id: "ayam-3", name: "Ayam Penyet Sambal Korek", category: "Ayam", price: 18500, image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=80", composition: ["Ayam penyet gurih", "Sambal korek pedas", "Tahu & tempe goreng", "Lalapan"] },
         { id: "ayam-4", name: "Ayam Geprek Keju Pedas", category: "Ayam", price: 21000, image: "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=700&q=80", composition: ["Ayam crispy geprek", "Sambal rawit segar", "Parutan keju gurih"] },
@@ -3010,7 +3010,7 @@
         <div class="order-item-summary ${isVegetable ? "vegetable-order-summary" : ""}" style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
           <img src="${escapeHtml(sanitizeImageUrl(item.image))}" alt="${escapeHtml(item.name)}" style="width:${isVegetable ? "104px" : "78px"}; height:${isVegetable ? "104px" : "78px"}; border-radius:12px; object-fit:cover; flex-shrink:0;" />
           <div style="min-width:0; flex:1;">
-            ${isVegetable ? `<div style="font-size:22px; line-height:1.2; font-weight:900; letter-spacing:.3px; text-transform:uppercase; margin-bottom:7px;">${escapeHtml(item.name.toUpperCase())}</div>` : `<div style="font-size:12px; font-weight:700; color:var(--accent-maroon);">${escapeHtml(item.category)}</div>`}
+            ${isVegetable ? `<div style="font-size:22px; line-height:1.2; font-weight:900; letter-spacing:.3px; text-transform:uppercase; margin-bottom:7px;">${escapeHtml(item.name.toUpperCase())}</div>` : `<div style="font-size:12px; font-weight:700; color:var(--text-muted); line-height:1.5;">${escapeHtml(item.description || "Deskripsi belum ditambahkan.")}</div>`}
             <div style="font-size:${isVegetable ? "20px" : "17px"}; font-weight:800; color:var(--accent-maroon);">${formatRupiah(item.price)}</div>
           </div>
         </div>
@@ -3020,11 +3020,11 @@
           <div style="font-size:13px; line-height:1.5; color:var(--text-main);">${escapeHtml(item.description || "Sayuran siap saji, dijual per porsi.")}</div>
         </div>` : `
         <div class="checklist-box">
-          <div class="form-label">Checklist Komposisi</div>
+          <div class="form-label">Komposisi Standar</div>
           ${compChecks}
         </div>
         <div class="checklist-box">
-          <div class="form-label">Tambahan / Topping</div>
+          <div class="form-label">Komposisi Tambahan</div>
           ${addonChecks}
         </div>`}
         <div class="form-group" style="margin-bottom:0;">
