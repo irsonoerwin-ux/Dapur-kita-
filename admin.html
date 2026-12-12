@@ -1091,6 +1091,7 @@
           </div>
         `;
       } else if (activeTab === "menu") {
+        if (!siteState.categories.includes(selectedAdminMenuCategory)) selectedAdminMenuCategory = siteState.categories[0] || "Ayam";
         const editTarget = editingMenuId ? siteState.menus.find(m => m.id === editingMenuId) : null;
         const editAddon = editingAddonIdx !== null && siteState.addons[editingAddonIdx] ? siteState.addons[editingAddonIdx] : null;
         box.innerHTML = `
@@ -1196,11 +1197,11 @@
                       <div style="min-width:0;">
                         <div style="font-weight:700; font-size:13.5px;">${escapeHtml(m.name)}</div>
                         <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(m.category)} • ${formatRupiah(m.price)}</div>
-                        <div style="font-size:11px; color:var(--accent-maroon);">Komposisi: ${escapeHtml(compList.join(", ") || "-")}</div>
+                        <div style="font-size:11px; color:var(--accent-maroon);">${m.category === "Sayuran Siap Saji" ? "Harga per porsi • Komposisi tidak diperlukan" : "Komposisi: " + escapeHtml(compList.join(", ") || "-")}</div>
                       </div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button type="button" class="admin-edit-btn" onclick="quickCompMenuId=(quickCompMenuId==='${escapeHtml(m.id)}' ? null : '${escapeHtml(m.id)}'); renderWorkspace();">${isCompOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>
+                      ${m.category === "Sayuran Siap Saji" ? "" : `<button type="button" class="admin-edit-btn" onclick="quickCompMenuId=(quickCompMenuId==='${escapeHtml(m.id)}' ? null : '${escapeHtml(m.id)}'); renderWorkspace();">${isCompOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>`}
                       <button type="button" class="admin-edit-btn" onclick="editingMenuId='${escapeHtml(m.id)}'; renderWorkspace();">Edit</button>
                       <button type="button" class="admin-danger-btn" onclick="deleteMenuAdmin('${escapeHtml(m.id)}')">Hapus</button>
                     </div>
@@ -1624,7 +1625,10 @@
     }
 
     function saveFavoritesAdmin() {
-      const checked = [...document.querySelectorAll(".adm-fav-cb:checked")].map(el => el.value).slice(0, 4);
+      const visibleIds = new Set(siteState.menus.filter(m => m.category === selectedAdminMenuCategory).map(m => m.id));
+      const otherCategoryFavorites = (siteState.favoriteIds || []).filter(id => !visibleIds.has(id));
+      const checkedHere = [...document.querySelectorAll(".adm-fav-cb:checked")].map(el => el.value);
+      const checked = [...otherCategoryFavorites, ...checkedHere].slice(0, 4);
       if (!checked.length) return showToast("Pilih minimal 1 menu favorit");
       siteState.favoriteIds = checked;
       saveState();
