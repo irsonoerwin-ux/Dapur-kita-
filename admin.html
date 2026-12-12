@@ -1403,7 +1403,7 @@
       }
     }
 
-    async function handleFileUpload(input, targetInputId) {
+    async async function handleFileUpload(input, targetInputId) {
       const file = input && input.files && input.files[0];
       if (!file) return;
       let status = input.nextElementSibling;
@@ -1510,6 +1510,14 @@
           } else {
             showToast("Foto berhasil diunggah. Isi judul foto lalu klik Tambah ke Galeri.");
           }
+        } else if (targetInputId === "adm-hero-img") {
+          const saved = await saveHeroAndAboutAdmin();
+          if (!saved) {
+            status.textContent = "Foto sudah diunggah, tetapi perubahan Hero gagal disimpan ke database.";
+            return;
+          }
+          status.textContent = "Foto Hero berhasil diunggah dan diterapkan ke website pelanggan.";
+          showToast("Foto Hero berhasil diperbarui dan tersimpan.");
         } else {
           showToast("Gambar berhasil diunggah. Simpan formulir untuk menerapkan perubahan.");
         }
@@ -1540,7 +1548,7 @@
       showToast("Tampilan & kontak tersimpan");
     }
 
-    function saveHeroAndAboutAdmin() {
+    async function saveHeroAndAboutAdmin() {
       siteState.hero.kicker = document.getElementById("adm-hero-kicker").value.trim() || siteState.hero.kicker;
       siteState.hero.title = document.getElementById("adm-hero-title").value.trim() || siteState.hero.title;
       siteState.hero.subtitle = document.getElementById("adm-hero-sub").value.trim() || siteState.hero.subtitle;
@@ -1548,8 +1556,9 @@
       siteState.hero.image = sanitizeImageUrl(document.getElementById("adm-hero-img").value.trim() || siteState.hero.image);
       siteState.about.title = document.getElementById("adm-about-title").value.trim() || siteState.about.title;
       siteState.about.subtitle = document.getElementById("adm-about-sub").value.trim() || siteState.about.subtitle;
-      saveState();
-      showToast("Hero & Tentang Kami diperbarui");
+      const saved = await saveState();
+      if (saved) showToast("Hero & Tentang Kami diperbarui");
+      return saved;
     }
 
     function addCategoryAdmin() {
