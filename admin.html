@@ -728,6 +728,8 @@
         category: cleanCatLabel(m.category),
         image: sanitizeImageUrl(m.image)
       }));
+      // Migrasi harga default Paha Ayam Goreng Kremes dari Rp18.000 menjadi Rp21.000.
+      merged.menus = merged.menus.map(m => m.id === "ayam-1" && Number(m.price) === 18000 ? { ...m, price: 21000 } : m);
 
       const favs = Array.isArray(raw && raw.favoriteIds) && raw.favoriteIds.length ? raw.favoriteIds : DEFAULT_STATE.favoriteIds;
       const validFavs = favs.filter(id => merged.menus.some(m => m.id === id));
