@@ -1133,7 +1133,10 @@
                 <datalist id="adm-cat-datalist">${siteState.categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join("")}</datalist>
               </div>
             </div>
-            <div class="form-group">\n              <label class="form-label">Deskripsi Menu</label>\n              <textarea id="adm-menu-desc" class="form-control" rows="2" placeholder="Contoh: Paha ayam berbumbu rempah, digoreng renyah dengan kremesan gurih.">${editTarget ? escapeHtml(editTarget.description || "") : ""}</textarea>\n            </div>\n            <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label">Deskripsi Menu</label>
+              <textarea id="adm-menu-desc" class="form-control" rows="2" placeholder="Contoh: Paha ayam berbumbu rempah, digoreng renyah dengan kremesan gurih.">${editTarget ? escapeHtml(editTarget.description || "") : ""}</textarea>
+            </div>\n            <div class="admin-grid-2">
               <div class="form-group">
                 <label class="form-label">Harga (Rp)</label>
                 <input type="number" id="adm-menu-price" class="form-control" value="${editTarget ? Number(editTarget.price) : 20000}" />
@@ -1589,7 +1592,8 @@
     async function saveMenuFormAdmin() {
       const name = document.getElementById("adm-menu-name").value.trim();
       const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
-      const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));\n      const description = document.getElementById("adm-menu-desc").value.trim();
+      const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));
+      const description = document.getElementById("adm-menu-desc").value.trim();
       const isVegetableCategory = category === "Sayuran Siap Saji";
       const compInput = document.getElementById("adm-menu-comp");
       const compRaw = compInput ? compInput.value.trim() : "";
