@@ -803,6 +803,7 @@
 
     let activeTab = "umum";
     let editingMenuId = null;
+    let selectedAdminMenuCategory = "Ayam";
     let editingCateringId = null;
     let editingAddonIdx = null;
     let quickCompMenuId = null;
@@ -1101,11 +1102,18 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${siteState.categories.map(cat => `
-                <span class="chip-pill">
-                  <span>${escapeHtml(cat)}</span>
-                  ${siteState.categories.length > 1 ? `<button type="button" onclick="deleteCategoryAdmin('${escapeHtml(cat)}')" style="border:none; background:none; color:#B42318; font-weight:800; cursor:pointer; padding:0;">✕</button>` : ""}
-                </span>
+                <button type="button" class="chip-pill" aria-expanded="${selectedAdminMenuCategory === cat}" onclick="selectedAdminMenuCategory='${escapeHtml(cat)}'; editingMenuId=null; renderWorkspace();" style="cursor:pointer; border:1px solid ${selectedAdminMenuCategory === cat ? 'var(--accent-maroon)' : 'var(--border-soft)'}; background:${selectedAdminMenuCategory === cat ? 'var(--surface-warm)' : 'transparent'}; font-weight:${selectedAdminMenuCategory === cat ? '800' : '600'};">
+                  ${escapeHtml(cat)} (${siteState.menus.filter(m => m.category === cat).length})
+                </button>
+                ${siteState.categories.length > 1 ? `<button type="button" onclick="deleteCategoryAdmin('${escapeHtml(cat)}')" aria-label="Hapus kategori ${escapeHtml(cat)}" style="border:none; background:none; color:#B42318; font-weight:800; cursor:pointer; padding:0 4px;">✕</button>` : ""}
               `).join("")}
+            </div>
+            <div style="margin-top:14px; padding:12px; border:1px solid var(--border-soft); border-radius:12px;">
+              <h3 style="margin:0 0 6px;">Pengaturan kategori: ${escapeHtml(selectedAdminMenuCategory)}</h3>
+              <div style="font-size:12px; color:var(--text-muted);">${selectedAdminMenuCategory === "Sayuran Siap Saji" ? "Menu dijual per porsi. Komposisi tidak diwajibkan." : "Kelola foto, nama, harga, dan komposisi menu kategori ini."}</div>
+              <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">+ Tambah menu di kategori ini</button>
+              </div>
             </div>
           </div>
 
@@ -1118,7 +1126,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label">Kategori</label>
-                <input type="text" id="adm-menu-cat" class="form-control" list="adm-cat-datalist" value="${editTarget ? escapeHtml(editTarget.category) : (siteState.categories[0] || "Ayam")}" />
+                <input type="text" id="adm-menu-cat" class="form-control" list="adm-cat-datalist" value="${editTarget ? escapeHtml(editTarget.category) : (selectedAdminMenuCategory || siteState.categories[0] || "Ayam")}" />
                 <datalist id="adm-cat-datalist">${siteState.categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join("")}</datalist>
               </div>
             </div>
@@ -1127,7 +1135,7 @@
                 <label class="form-label">Harga (Rp)</label>
                 <input type="number" id="adm-menu-price" class="form-control" value="${editTarget ? Number(editTarget.price) : 20000}" />
               </div>
-              <div class="form-group">
+              <div class="form-group" ${selectedAdminMenuCategory === "Sayuran Siap Saji" || (editTarget && editTarget.category === "Sayuran Siap Saji") ? 'style="display:none;"' : ""}>
                 <label class="form-label">Komposisi Bawaan (pisahkan koma)</label>
                 <input type="text" id="adm-menu-comp" class="form-control" value="${editTarget ? escapeHtml((editTarget.composition || []).join(", ")) : "Lauk utama, Sambal, Lalapan"}" />
               </div>
@@ -1175,7 +1183,7 @@
               <span>Daftar Hidangan &amp; Ceklis 4 Menu Favorit (${siteState.menus.length})</span>
               <button type="button" class="btn-primary-maroon" onclick="saveFavoritesAdmin()">Simpan 4 Menu Favorit</button>
             </h2>
-            ${siteState.menus.map(m => {
+            ${siteState.menus.filter(m => m.category === selectedAdminMenuCategory).map(m => {
               const isFav = (siteState.favoriteIds || []).includes(m.id);
               const compList = Array.isArray(m.composition) ? m.composition : [];
               const isCompOpen = quickCompMenuId === m.id;
@@ -1568,11 +1576,13 @@
       const name = document.getElementById("adm-menu-name").value.trim();
       const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
       const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));
-      const compRaw = document.getElementById("adm-menu-comp").value.trim();
+      const compInput = document.getElementById("adm-menu-comp");
+      const compRaw = compInput ? compInput.value.trim() : "";
       const image = sanitizeImageUrl(document.getElementById("adm-menu-img").value.trim() || FALLBACK_IMAGE);
       if (!name) return showToast("Nama hidangan wajib diisi");
       const composition = compRaw ? compRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Komposisi standar"];
       if (!siteState.categories.includes(category)) siteState.categories.push(category);
+      selectedAdminMenuCategory = category;
       const previousState = JSON.parse(JSON.stringify(siteState));
       if (editingMenuId) {
         const idx = siteState.menus.findIndex(m => m.id === editingMenuId);
