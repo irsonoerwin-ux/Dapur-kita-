@@ -2793,7 +2793,12 @@
       document.getElementById("hero-title").innerHTML = `${escapeHtml(siteState.hero.title)} <span class="heart-gold">♡</span>`;
       document.getElementById("hero-subtitle").textContent = siteState.hero.subtitle;
       document.getElementById("hero-desc").textContent = siteState.hero.desc;
-      document.getElementById("hero-main-img").src = sanitizeImageUrl(siteState.hero.image);
+      const heroImage = document.getElementById("hero-main-img");
+      heroImage.onerror = function () {
+        this.onerror = null;
+        this.src = FALLBACK_IMAGE;
+      };
+      heroImage.src = sanitizeImageUrl(siteState.hero.image);
       const aboutTitleEl = document.getElementById("about-section-title");
       const aboutSubEl = document.getElementById("about-section-subtitle");
       if (aboutTitleEl) aboutTitleEl.textContent = siteState.about.title;
