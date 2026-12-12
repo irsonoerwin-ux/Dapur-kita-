@@ -1136,10 +1136,11 @@
                 <label class="form-label">Harga (Rp)</label>
                 <input type="number" id="adm-menu-price" class="form-control" value="${editTarget ? Number(editTarget.price) : 20000}" />
               </div>
-              <div class="form-group" ${selectedAdminMenuCategory === "Sayuran Siap Saji" || (editTarget && editTarget.category === "Sayuran Siap Saji") ? 'style="display:none;"' : ""}>
+              ${selectedAdminMenuCategory === "Sayuran Siap Saji" || (editTarget && editTarget.category === "Sayuran Siap Saji") ? "" : `
+              <div class="form-group">
                 <label class="form-label">Komposisi Bawaan (pisahkan koma)</label>
                 <input type="text" id="adm-menu-comp" class="form-control" value="${editTarget ? escapeHtml((editTarget.composition || []).join(", ")) : "Lauk utama, Sambal, Lalapan"}" />
-              </div>
+              </div>`}
             </div>
             <div class="form-group">
               <label class="form-label">URL Foto Hidangan / Unggah Foto</label>
@@ -1578,11 +1579,12 @@
       const name = document.getElementById("adm-menu-name").value.trim();
       const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
       const price = Math.max(1000, Number(document.getElementById("adm-menu-price").value || 0));
+      const isVegetableCategory = category === "Sayuran Siap Saji";
       const compInput = document.getElementById("adm-menu-comp");
       const compRaw = compInput ? compInput.value.trim() : "";
       const image = sanitizeImageUrl(document.getElementById("adm-menu-img").value.trim() || FALLBACK_IMAGE);
       if (!name) return showToast("Nama hidangan wajib diisi");
-      const composition = compRaw ? compRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Komposisi standar"];
+      const composition = isVegetableCategory ? [] : (compRaw ? compRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Komposisi standar"]);
       if (!siteState.categories.includes(category)) siteState.categories.push(category);
       selectedAdminMenuCategory = category;
       const previousState = JSON.parse(JSON.stringify(siteState));
