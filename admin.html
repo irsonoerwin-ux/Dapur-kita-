@@ -1226,12 +1226,12 @@
               <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-menu-img')" />
             </div>
             </div></details>
-            <details open class="menu-editor-save-section" style="border:1px solid var(--border-soft);border-radius:12px;padding:14px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary>
+            <div class="menu-editor-save-section" style="margin:12px 0;">
               <div class="menu-editor-action-row">
                 <button type="button" class="btn-primary-maroon menu-editor-action-button" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
                 <button type="button" class="btn-secondary-soft menu-editor-action-button" onclick="cancelMenuEditorAdmin()">Batal dan Kembali ke Daftar</button>
               </div>
-            </details>
+            </div>
           </div>
           ` : ""}
 
