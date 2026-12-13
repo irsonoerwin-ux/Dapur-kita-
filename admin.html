@@ -1150,14 +1150,14 @@
                 <input type="text" id="adm-menu-comp" class="form-control" value="${editTarget ? escapeHtml((editTarget.composition || []).join(", ")) : "Lauk utama, Sambal, Lalapan"}" />
               </div>`}
             </div></div></details>
-            <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">03 · Komposisi Menu</summary><div style="margin-top:12px;">
+            <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">03 · Foto Menu</summary><div style="margin-top:12px;">
             <div class="form-group">
               <label class="form-label">URL Foto Hidangan / Unggah Foto</label>
               <input type="text" id="adm-menu-img" class="form-control" value="${editTarget ? escapeHtml(editTarget.image) : FALLBACK_IMAGE}" />
               <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-menu-img')" />
             </div>
             </div></div></details>
-            <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Foto Menu</summary><div style="margin-top:12px;">
+            <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary><div style="margin-top:12px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
               ${editTarget ? `<button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">Batal Edit</button>` : ""}
