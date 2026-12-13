@@ -632,6 +632,7 @@
           <button type="button" class="side-nav-btn" data-tab="menu" onclick="switchTab('menu')">🍽️ Menu &amp; Favorit</button>
           <button type="button" class="side-nav-btn" data-tab="katering" onclick="switchTab('katering')">🍱 Paket Katering</button>
           <button type="button" class="side-nav-btn" data-tab="konten" onclick="switchTab('konten')">⭐ Testimoni &amp; Galeri</button>
+          <button type="button" class="side-nav-btn" data-tab="orders" onclick="switchTab('orders')">🧾 Manajemen Pesanan</button>
           <button type="button" class="side-nav-btn" data-tab="backup" onclick="switchTab('backup')">💾 Publikasi &amp; Cadangan</button>
         </nav>
       </div>
@@ -998,6 +999,7 @@
         menu: "Menu, Komposisi & Favorit",
         katering: "Paket Katering & Nasi Box",
         konten: "Testimoni & Galeri Masakan",
+        orders: "Manajemen Pesanan",
         backup: "Publikasi & Cadangan Data"
       };
       document.getElementById("topbar-heading").textContent = titles[tab] || "Dashboard";
@@ -1474,6 +1476,9 @@
             </div>
           </div>
         `;
+      } else if (activeTab === "orders") {
+        box.innerHTML = `<div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h2 class="card-heading">Daftar Pesanan Masuk</h2><p style="font-size:13px;color:var(--text-muted);">Pesanan pelanggan tersimpan otomatis ke Supabase.</p></div><button class="btn-primary-maroon" onclick="loadOrdersAdmin()">Muat Ulang</button></div><div id="orders-admin-list">Memuat pesanan...</div></div>`;
+        loadOrdersAdmin();
       } else if (activeTab === "backup") {
         const defaultStateSnippet = "const DEFAULT_STATE = " + JSON.stringify(siteState, null, 2) + ";";
         box.innerHTML = `
@@ -1501,6 +1506,40 @@
       }
     }
 
+    let orderAdminCache = [];
+    function orderMoney(v) { return formatRupiah(Number(v || 0)); }
+    async function loadOrdersAdmin() {
+      const host = document.getElementById("orders-admin-list"); if (!host || !cloudReady) return;
+      host.textContent = "Memuat pesanan...";
+      const result = await cloud.from("customer_orders").select("*").order("created_at", {ascending:false}).limit(100);
+      if (result.error) { host.textContent = "Gagal memuat pesanan: " + result.error.message; return; }
+      orderAdminCache = result.data || [];
+      if (!orderAdminCache.length) { host.textContent = "Belum ada pesanan masuk."; return; }
+      host.innerHTML = orderAdminCache.map(function(o) {
+        const isDelivery = o.fulfillment_method === "delivery";
+        const items = (o.items || []).map(function(i) { return "<li><b>" + escapeHtml(i.name) + "</b> × " + Number(i.quantity) + " — " + orderMoney(i.line_total) + (i.composition ? "<br><small>Komposisi: " + escapeHtml(i.composition) + "</small>" : "") + "</li>"; }).join("");
+        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Sedang Diproses",ready:"Siap Diambil / Dikirim",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
+        let action = "";
+        if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
+        else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
+        else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
+        else action = '<select class="form-control" id="status-' + o.id + '"><option value="preparing">Sedang Diproses</option><option value="ready">Siap Diambil / Dikirim</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select><button class="btn-secondary-soft" onclick="saveOrderStatus(\'' + o.id + '\')">Simpan Status</button>';
+        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p>' + (o.customer_note ? "<p>Catatan: " + escapeHtml(o.customer_note) + "</p>" : "") + action + '</article>';
+      }).join("");
+    }
+    async function sendOrderTotal(orderId) {
+      const o = orderAdminCache.find(function(x){return x.id===orderId;}); if (!o) return;
+      const feeEl = document.getElementById("fee-" + orderId); const fee = o.fulfillment_method === "delivery" ? Number(feeEl && feeEl.value) : 0;
+      if (o.fulfillment_method === "delivery" && (!feeEl || feeEl.value === "" || !Number.isFinite(fee) || fee < 0)) { showToast("Masukkan biaya antar yang valid."); return; }
+      const total = Number(o.subtotal) + fee;
+      const upd = await cloud.from("customer_orders").update({delivery_fee:fee,total_amount:total,status:"waiting_customer",updated_at:new Date().toISOString()}).eq("id",orderId);
+      if (upd.error) { showToast("Gagal menyimpan tagihan: " + upd.error.message); return; }
+      const msg = "*KONFIRMASI PESANAN DAPUR KITA*\\nNomor: " + o.order_number + "\\nTotal menu: " + orderMoney(o.subtotal) + "\\nBiaya antar: " + orderMoney(fee) + "\\n*TOTAL TAGIHAN: " + orderMoney(total) + "*\\n\\nMohon balas SETUJU agar pesanan dapat kami proses."; 
+      window.open("https://wa.me/" + String(o.customer_phone).replace(/\\D/g,"") + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      showToast("Tagihan dikirim. Menunggu persetujuan pelanggan."); await loadOrdersAdmin();
+    }
+    async function approveCustomerOrder(orderId) { const r = await cloud.from("customer_orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
+    async function saveOrderStatus(orderId) { const el=document.getElementById("status-"+orderId); if(!el)return; const r=await cloud.from("customer_orders").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",orderId); if(r.error)return showToast("Gagal: "+r.error.message); showToast("Status pesanan diperbarui."); await loadOrdersAdmin(); }
     async function handleFileUpload(input, targetInputId) {
       const file = input && input.files && input.files[0];
       if (!file) return;
