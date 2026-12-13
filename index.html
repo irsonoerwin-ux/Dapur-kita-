@@ -2693,7 +2693,7 @@
       }
       merged.favoriteIds = validFavs.slice(0, 4);
 
-      merged.addons = Array.isArray(raw && raw.addons) && raw.addons.length ? raw.addons : DEFAULT_STATE.addons;
+      merged.addons = (Array.isArray(raw && raw.addons) && raw.addons.length ? raw.addons : DEFAULT_STATE.addons).map(a => ({ ...a, active: a.active !== false }));
       merged.cateringPackages = Array.isArray(raw && raw.cateringPackages) && raw.cateringPackages.length ? raw.cateringPackages : DEFAULT_STATE.cateringPackages;
       merged.testimonials = Array.isArray(raw && raw.testimonials) && raw.testimonials.length ? raw.testimonials : DEFAULT_STATE.testimonials;
       merged.gallery = (Array.isArray(raw && raw.gallery) && raw.gallery.length ? raw.gallery : DEFAULT_STATE.gallery).map(g => ({
@@ -2998,7 +2998,7 @@
         </label>
       `).join("");
 
-      const addonChecks = (siteState.addons || []).map(a => `
+      const addonChecks = (siteState.addons || []).filter(a => a.active !== false).map(a => `
         <label class="check-row">
           <span><input type="checkbox" class="addon-cb" data-price="${Number(a.price)}" value="${escapeHtml(a.name)}" /> ${escapeHtml(a.name)}</span>
           <strong style="font-size:12px; color:var(--accent-maroon);">+${formatRupiah(a.price)}</strong>
