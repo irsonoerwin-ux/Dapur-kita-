@@ -504,6 +504,19 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* CUSTOMER-STYLE MENU PREVIEW IN ADMIN EDITOR */
+    .admin-menu-preview {display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:stretch;padding:14px;margin:0 0 18px;border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:#FFF;box-shadow:var(--shadow-sm);overflow:hidden;}
+    .admin-menu-preview-image {width:100%;height:154px;display:block;object-fit:cover;border-radius:var(--radius-md);background:var(--surface-warm);}
+    .admin-menu-preview-content {display:flex;flex-direction:column;justify-content:center;min-width:0;gap:9px;}
+    .admin-menu-preview-category {align-self:flex-start;padding:4px 10px;border-radius:var(--radius-pill);background:var(--surface-warm);border:1px solid var(--border-soft);color:var(--accent-maroon);font-size:10.5px;font-weight:800;}
+    .admin-menu-preview-heading {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;padding-bottom:8px;border-bottom:1px solid rgba(107,22,28,.1);}
+    .admin-menu-preview-name {margin:0;color:var(--text-ink);font-size:19px;line-height:1.25;font-weight:800;}
+    .admin-menu-preview-price {color:var(--accent-maroon);font-size:16px;font-weight:800;white-space:nowrap;}
+    .admin-menu-preview-description {margin:0;color:var(--text-muted);font-size:13px;line-height:1.6;}
+    .admin-thumb-button {display:block;flex-shrink:0;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer;}
+    .admin-thumb-button:focus-visible {outline:2px solid var(--accent-maroon);outline-offset:3px;}
+    @media (max-width:640px) {.admin-menu-preview{grid-template-columns:1fr;gap:12px;}.admin-menu-preview-image{height:190px;}.admin-menu-preview-name{font-size:17px;}}
+
     @media (max-width: 960px) {
       .admin-shell.authenticated {
         grid-template-columns: 1fr;
@@ -1127,6 +1140,17 @@
           ${menuEditorOpen ? `
           <div class="admin-card">
             <h2 class="card-heading">${editTarget ? "Edit Hidangan: " + escapeHtml(editTarget.name) : "Tambah Hidangan Baru"}</h2>
+            <div class="admin-menu-preview" aria-label="Pratinjau tampilan menu pelanggan">
+              <img class="admin-menu-preview-image" src="${escapeHtml(sanitizeImageUrl(editTarget ? editTarget.image : FALLBACK_IMAGE))}" alt="${escapeHtml(editTarget ? editTarget.name : "Foto menu")}" />
+              <div class="admin-menu-preview-content">
+                <span class="admin-menu-preview-category">${escapeHtml(editTarget ? editTarget.category : (selectedAdminMenuCategory || siteState.categories[0] || "Kategori"))}</span>
+                <div class="admin-menu-preview-heading">
+                  <h3 class="admin-menu-preview-name">${escapeHtml(editTarget ? editTarget.name : "Nama Hidangan Baru")}</h3>
+                  <span class="admin-menu-preview-price">${formatRupiah(editTarget ? editTarget.price : 20000)}</span>
+                </div>
+                <p class="admin-menu-preview-description">${escapeHtml(editTarget && editTarget.description ? editTarget.description : "Deskripsi menu akan ditampilkan di area ini.")}</p>
+              </div>
+            </div>
             <details open style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">01 · Informasi Menu</summary><div style="margin-top:12px;">
             <div class="admin-grid-2">
               <div class="form-group">
@@ -1224,7 +1248,9 @@
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
                       <input type="checkbox" class="adm-fav-cb" value="${escapeHtml(m.id)}" ${isFav ? "checked" : ""} title="Tampilkan di Menu Favorit" />
-                      <img src="${escapeHtml(sanitizeImageUrl(m.image))}" alt="" class="admin-thumb" />
+                      <button type="button" class="admin-thumb-button" onclick="openMenuEditorAdmin('${escapeHtml(m.id)}')" aria-label="Edit menu ${escapeHtml(m.name)}">
+                        <img src="${escapeHtml(sanitizeImageUrl(m.image))}" alt="" class="admin-thumb" />
+                      </button>
                       <div style="min-width:0;">
                         <div style="font-weight:700; font-size:13.5px;">${escapeHtml(m.name)}</div>
                         <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(m.category)} • ${formatRupiah(m.price)}</div>
