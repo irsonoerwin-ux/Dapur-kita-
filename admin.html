@@ -805,6 +805,7 @@
 
     let activeTab = "umum";
     let editingMenuId = null;
+    let isAddingMenu = false;
     let selectedAdminMenuCategory = "Ayam";
     let editingCateringId = null;
     let editingAddonIdx = null;
@@ -932,6 +933,7 @@
     function switchTab(tab) {
       activeTab = tab;
       editingMenuId = null;
+      isAddingMenu = false;
       editingCateringId = null;
       editingAddonIdx = null;
       quickCompMenuId = null;
@@ -1095,6 +1097,7 @@
       } else if (activeTab === "menu") {
         if (!siteState.categories.includes(selectedAdminMenuCategory)) selectedAdminMenuCategory = siteState.categories[0] || "Ayam";
         const editTarget = editingMenuId ? siteState.menus.find(m => m.id === editingMenuId) : null;
+        const menuEditorOpen = Boolean(editTarget || isAddingMenu);
         const editAddon = editingAddonIdx !== null && siteState.addons[editingAddonIdx] ? siteState.addons[editingAddonIdx] : null;
         box.innerHTML = `
           <div class="admin-card">
@@ -1115,11 +1118,12 @@
               <h3 style="margin:0 0 6px;">Pengaturan kategori: ${escapeHtml(selectedAdminMenuCategory)}</h3>
               <div style="font-size:12px; color:var(--text-muted);">${selectedAdminMenuCategory === "Sayuran Siap Saji" ? "Menu dijual per porsi. Komposisi tidak diwajibkan." : "Kelola foto, nama, harga, dan komposisi menu kategori ini."}</div>
               <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">+ Tambah menu di kategori ini</button>
+                <button type="button" class="btn-secondary-soft" onclick="openNewMenuAdmin();">+ Tambah menu di kategori ini</button>
               </div>
             </div>
           </div>
 
+          ${menuEditorOpen ? `
           <div class="admin-card">
             <h2 class="card-heading">${editTarget ? "Edit Hidangan: " + escapeHtml(editTarget.name) : "Tambah Hidangan Baru"}</h2>
             <details open style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">01 · Informasi Menu</summary><div style="margin-top:12px;">
@@ -1162,7 +1166,9 @@
               <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
               ${editTarget ? `<button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">Batal Edit</button>` : ""}
             </div></div></details>
+            <div style="margin-top:12px;"><button type="button" class="btn-secondary-soft" onclick="cancelMenuEditorAdmin()">Batal dan Kembali ke Daftar</button></div>
           </div>
+          ` : ""}
 
           ${selectedAdminMenuCategory === "Sayuran Siap Saji" || (editTarget && editTarget.category === "Sayuran Siap Saji") ? "" : `
           <div class="admin-card">
@@ -1226,7 +1232,7 @@
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                       ${m.category === "Sayuran Siap Saji" ? "" : `<button type="button" class="admin-edit-btn" onclick="quickCompMenuId=(quickCompMenuId==='${escapeHtml(m.id)}' ? null : '${escapeHtml(m.id)}'); renderWorkspace();">${isCompOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>`}
-                      <button type="button" class="admin-edit-btn" onclick="editingMenuId='${escapeHtml(m.id)}'; renderWorkspace();">Edit</button>
+                      <button type="button" class="admin-edit-btn" onclick="openMenuEditorAdmin('${escapeHtml(m.id)}')">Edit</button>
                       <button type="button" class="admin-danger-btn" onclick="deleteMenuAdmin('${escapeHtml(m.id)}')">Hapus</button>
                     </div>
                   </div>
@@ -1607,6 +1613,25 @@
       showToast(`Kategori "${cat}" dihapus`);
     }
 
+    function openMenuEditorAdmin(id) {
+      if (!siteState.menus.some(menu => menu.id === id)) return;
+      editingMenuId = id;
+      isAddingMenu = false;
+      renderWorkspace();
+    }
+
+    function openNewMenuAdmin() {
+      editingMenuId = null;
+      isAddingMenu = true;
+      renderWorkspace();
+    }
+
+    function cancelMenuEditorAdmin() {
+      editingMenuId = null;
+      isAddingMenu = false;
+      renderWorkspace();
+    }
+
     async function saveMenuFormAdmin() {
       const name = document.getElementById("adm-menu-name").value.trim();
       const category = cleanCatLabel(document.getElementById("adm-menu-cat").value);
@@ -1625,6 +1650,7 @@
         const idx = siteState.menus.findIndex(m => m.id === editingMenuId);
         if (idx >= 0) siteState.menus[idx] = { ...siteState.menus[idx], name, category, price, image, composition, description };
         editingMenuId = null;
+        isAddingMenu = false;
       } else {
         siteState.menus.push({ id: generateUid("menu"), name, category, price, image, composition, description });
       }
@@ -1638,6 +1664,7 @@
           renderWorkspace();
           return;
         }
+        isAddingMenu = false;
         showToast("Menu berhasil disimpan ke Supabase.");
         renderWorkspace();
       } catch (error) {
