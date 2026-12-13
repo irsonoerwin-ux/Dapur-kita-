@@ -1479,7 +1479,7 @@
           </div>
         `;
       } else if (activeTab === "orders") {
-        box.innerHTML = `<div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h2 class="card-heading">Daftar Pesanan Masuk</h2><p style="font-size:13px;color:var(--text-muted);">Pesanan pelanggan tersimpan otomatis ke Supabase.</p></div><button class="btn-primary-maroon" onclick="loadOrdersAdmin()">Muat Ulang</button></div><div id="orders-admin-list">Memuat pesanan...</div></div>`;
+        box.innerHTML = `<div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h2 class="card-heading">Daftar Pesanan Masuk</h2><p style="font-size:13px;color:var(--text-muted);">Pesanan pelanggan tersimpan otomatis ke Supabase.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="admin-danger-btn" onclick="deleteAllCustomerOrders()">Hapus Semua Pesanan</button><button class="btn-primary-maroon" onclick="loadOrdersAdmin()">Muat Ulang</button></div></div><div id="orders-admin-list">Memuat pesanan...</div></div>`;
         loadOrdersAdmin();
       } else if (activeTab === "backup") {
         const defaultStateSnippet = "const DEFAULT_STATE = " + JSON.stringify(siteState, null, 2) + ";";
@@ -1537,7 +1537,7 @@
         else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
         else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
         else action = '<select class="form-control" id="status-' + o.id + '"><option value="preparing">Sedang Diproses</option><option value="ready">Siap Diambil / Dikirim</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select><button class="btn-secondary-soft" onclick="saveOrderStatus(\'' + o.id + '\')">Simpan Status</button>';
-        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p>' + (o.customer_note ? "<p>Catatan: " + escapeHtml(o.customer_note) + "</p>" : "") + action + '</article>';
+        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p>' + (o.customer_note ? "<p>Catatan: " + escapeHtml(o.customer_note) + "</p>" : "") + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\\'' + o.id + '\\')">Hapus Pesanan</button></div></article>';
       }).join("");
     }
     async function sendOrderTotal(orderId) {
@@ -1556,6 +1556,24 @@
     }
     async function approveCustomerOrder(orderId) { const r = await cloud.from("customer_orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
     async function saveOrderStatus(orderId) { const el=document.getElementById("status-"+orderId); if(!el)return; const r=await cloud.from("customer_orders").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",orderId); if(r.error)return showToast("Gagal: "+r.error.message); showToast("Status pesanan diperbarui."); await loadOrdersAdmin(); }
+    async function deleteCustomerOrder(orderId) {
+      const order = orderAdminCache.find(function (item) { return item.id === orderId; });
+      if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
+      if (!window.confirm("Hapus pesanan " + order.order_number + "? Tindakan ini tidak dapat dibatalkan.")) return;
+      const result = await cloud.from("customer_orders").delete().eq("id", orderId).select("id");
+      if (result.error) return showToast("Gagal menghapus pesanan: " + result.error.message);
+      if (!result.data || !result.data.length) return showToast("Pesanan tidak terhapus. Periksa hak akses admin.");
+      showToast("Pesanan " + order.order_number + " berhasil dihapus.");
+      await loadOrdersAdmin();
+    }
+    async function deleteAllCustomerOrders() {
+      if (!orderAdminCache.length) return showToast("Tidak ada pesanan pada daftar yang sedang dimuat.");
+      if (!window.confirm("HAPUS SELURUH PESANAN yang tersimpan? Semua data pesanan, termasuk yang tidak tampil pada daftar, akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.")) return;
+      const result = await cloud.from("customer_orders").delete().not("id", "is", null).select("id");
+      if (result.error) return showToast("Gagal menghapus seluruh pesanan: " + result.error.message);
+      showToast((result.data || []).length + " pesanan berhasil dihapus.");
+      await loadOrdersAdmin();
+    }
     async function handleFileUpload(input, targetInputId) {
       const file = input && input.files && input.files[0];
       if (!file) return;
