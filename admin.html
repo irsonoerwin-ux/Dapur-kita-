@@ -504,6 +504,34 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Clear, comfortable paired actions in the menu editor */
+    .menu-editor-action-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .menu-editor-action-button {
+      width: 100%;
+      min-width: 0;
+      min-height: 50px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 750;
+      line-height: 1.35;
+      white-space: normal;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    @media (max-width: 380px) {
+      .menu-editor-action-row { gap: 8px; }
+      .menu-editor-action-button { min-height: 52px; padding: 10px 8px; font-size: 12px; }
+    }
+
     /* CUSTOMER-STYLE MENU PREVIEW IN ADMIN EDITOR */
     .admin-menu-preview {display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:stretch;padding:14px;margin:0 0 18px;border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:#FFF;box-shadow:var(--shadow-sm);overflow:hidden;}
     .admin-menu-preview-image {width:100%;height:154px;display:block;object-fit:cover;border-radius:var(--radius-md);background:var(--surface-warm);}
@@ -1186,11 +1214,12 @@
               <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-menu-img')" />
             </div>
             </div></details>
-            <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary><div style="margin-top:12px;">
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
-            </div></div></details>
-            <div style="margin-top:12px;"><button type="button" class="btn-secondary-soft" onclick="cancelMenuEditorAdmin()">Batal dan Kembali ke Daftar</button></div>
+            <details open class="menu-editor-save-section" style="border:1px solid var(--border-soft);border-radius:12px;padding:14px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary>
+              <div class="menu-editor-action-row">
+                <button type="button" class="btn-primary-maroon menu-editor-action-button" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
+                <button type="button" class="btn-secondary-soft menu-editor-action-button" onclick="cancelMenuEditorAdmin()">Batal dan Kembali ke Daftar</button>
+              </div>
+            </details>
           </div>
           ` : ""}
 
