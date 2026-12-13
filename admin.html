@@ -739,7 +739,7 @@
       }
       merged.favoriteIds = validFavs.slice(0, 4);
 
-      merged.addons = Array.isArray(raw && raw.addons) && raw.addons.length ? raw.addons : DEFAULT_STATE.addons;
+      merged.addons = (Array.isArray(raw && raw.addons) && raw.addons.length ? raw.addons : DEFAULT_STATE.addons).map(a => ({ ...a, active: a.active !== false }));
       merged.cateringPackages = Array.isArray(raw && raw.cateringPackages) && raw.cateringPackages.length ? raw.cateringPackages : DEFAULT_STATE.cateringPackages;
       merged.testimonials = Array.isArray(raw && raw.testimonials) && raw.testimonials.length ? raw.testimonials : DEFAULT_STATE.testimonials;
       merged.gallery = (Array.isArray(raw && raw.gallery) && raw.gallery.length ? raw.gallery : DEFAULT_STATE.gallery).map(g => ({
@@ -1175,15 +1175,26 @@
               <button type="button" class="btn-primary-maroon" onclick="saveAddonAdmin()">${editAddon ? "Simpan Tambahan" : "Tambah Komposisi"}</button>
               ${editAddon ? `<button type="button" class="btn-secondary-soft" onclick="editingAddonIdx=null; renderWorkspace();">Batal</button>` : ""}
             </div>
-            ${siteState.addons.map((a, idx) => `
-              <div class="admin-item-row">
-                <div style="font-size:13px;"><strong>${escapeHtml(a.name)}</strong> — <span style="color:var(--accent-maroon); font-weight:700;">+${formatRupiah(a.price)}</span></div>
-                <div style="display:flex; gap:6px;">
-                  <button type="button" class="admin-edit-btn" onclick="editingAddonIdx=${idx}; renderWorkspace();">Edit</button>
-                  <button type="button" class="admin-danger-btn" onclick="deleteAddonAdmin(${idx})">Hapus</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 12px;">
+              <button type="button" class="btn-secondary-soft" onclick="setAllAddonsActive(true)">Aktifkan Semua</button>
+              <button type="button" class="btn-secondary-soft" onclick="setAllAddonsActive(false)">Nonaktifkan Semua</button>
+            </div>
+            ${siteState.addons.map((a, idx) => {
+              const active = a.active !== false;
+              return `
+                <div class="admin-item-row" style="${active ? "" : "opacity:.72;"}">
+                  <div style="font-size:13px; flex:1; min-width:150px;">
+                    <strong>${escapeHtml(a.name)}</strong> — <span style="color:var(--accent-maroon); font-weight:700;">+${formatRupiah(a.price)}</span>
+                    <div style="font-size:11px; font-weight:700; color:${active ? "#18794E" : "#B42318"}; margin-top:3px;">${active ? "AKTIF · Tersedia untuk pelanggan" : "NONAKTIF · Habis sementara"}</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="admin-edit-btn" onclick="setAddonActive(${idx}, ${!active})">${active ? "Nonaktifkan" : "Aktifkan"}</button>
+                    <button type="button" class="admin-edit-btn" onclick="editingAddonIdx=${idx}; renderWorkspace();">Edit</button>
+                    <button type="button" class="admin-danger-btn" onclick="deleteAddonAdmin(${idx})">Hapus</button>
+                  </div>
                 </div>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>`}
 
           <div class="admin-card">
@@ -1699,7 +1710,7 @@
       checked.forEach(name => {
         const key = name.toLocaleLowerCase();
         if (!existingNames.has(key)) {
-          siteState.addons.push({ name, price: 0 });
+          siteState.addons.push({ name, price: 0, active: true });
           existingNames.add(key);
           added += 1;
         }
@@ -1717,14 +1728,32 @@
       const price = Math.max(500, Number(document.getElementById("adm-addon-price").value || 0));
       if (!name) return showToast("Nama tambahan wajib diisi");
       if (editingAddonIdx !== null && siteState.addons[editingAddonIdx]) {
-        siteState.addons[editingAddonIdx] = { name, price };
+        const previous = siteState.addons[editingAddonIdx];
+        siteState.addons[editingAddonIdx] = { ...previous, name, price, active: previous.active !== false };
         editingAddonIdx = null;
       } else {
-        siteState.addons.push({ name, price });
+        siteState.addons.push({ name, price, active: true });
       }
       saveState();
       renderWorkspace();
       showToast("Tambahan tersimpan");
+    }
+
+    function setAddonActive(idx, active) {
+      const addon = siteState.addons[idx];
+      if (!addon) return;
+      addon.active = Boolean(active);
+      saveState();
+      renderWorkspace();
+      showToast(addon.name + (active ? " tersedia kembali" : " ditandai habis sementara"));
+    }
+
+    function setAllAddonsActive(active) {
+      if (!Array.isArray(siteState.addons) || !siteState.addons.length) return showToast("Belum ada komposisi tambahan");
+      siteState.addons = siteState.addons.map(addon => ({ ...addon, active: Boolean(active) }));
+      saveState();
+      renderWorkspace();
+      showToast(active ? "Semua komposisi tambahan diaktifkan" : "Semua komposisi tambahan dinonaktifkan");
     }
 
     function deleteAddonAdmin(idx) {
