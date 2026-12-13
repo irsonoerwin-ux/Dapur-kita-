@@ -2731,6 +2731,7 @@
     }
 
     let cartItems = [];
+    let orderCustomer = { name: "", phone: "", method: "pickup", address: "", note: "" };
     let selectedCategory = "all";
     let categoryViewMode = "columns";
     let categorySearchQuery = "";
@@ -3079,40 +3080,22 @@
     function renderCartDrawer() {
       const body = document.getElementById("cart-drawer-body");
       const foot = document.getElementById("cart-drawer-foot");
-
-      if (!cartItems.length) {
-        body.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:28px 10px;">Keranjang masih kosong. Silakan pilih menu atau paket katering.</p>`;
-        foot.innerHTML = "";
-        return;
-      }
-
+      if (!cartItems.length) { body.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:28px 10px;">Keranjang masih kosong. Silakan pilih menu atau paket katering.</p>`; foot.innerHTML = ""; return; }
       body.innerHTML = cartItems.map((item, idx) => `
-        <div class="cart-item-card">
-          <div class="cart-item-top">
-            <div class="cart-item-name">${escapeHtml(item.name)}</div>
-            <button type="button" onclick="removeCartItem(${idx})" style="border:none; background:none; color:var(--accent-maroon); font-weight:800; cursor:pointer;" aria-label="Hapus item">✕</button>
-          </div>
-          ${item.note ? `<div class="cart-item-note">${escapeHtml(item.note)}</div>` : ""}
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-            <strong style="font-size:13px; color:var(--accent-maroon);">${formatRupiah(item.unitPrice * item.qty)}</strong>
-            <div class="qty-stepper">
-              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, -1)">-</button>
-              <span style="font-size:13px; font-weight:700; min-width:20px; text-align:center;">${item.qty}</span>
-              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
-            </div>
-          </div>
-        </div>
-      `).join("");
-
-      const subtotal = cartItems.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
-      foot.innerHTML = `
-        <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-bottom:10px;">
-          <span>Total Pesanan</span>
-          <span style="color:var(--accent-maroon);">${formatRupiah(subtotal)}</span>
-        </div>
-        <button type="button" class="btn-primary-maroon" style="width:100%;" onclick="checkoutWhatsApp()">Pesan via WhatsApp</button>
-      `;
+        <div class="cart-item-card"><div class="cart-item-top"><div class="cart-item-name">${escapeHtml(item.name)}</div><button type="button" onclick="removeCartItem(${idx})" style="border:none;background:none;color:var(--accent-maroon);font-weight:800;cursor:pointer;" aria-label="Hapus item">✕</button></div>
+        ${item.note ? `<div class="cart-item-note">${escapeHtml(item.note)}</div>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><strong style="font-size:13px;color:var(--accent-maroon);">${formatRupiah(item.unitPrice * item.qty)}</strong><div class="qty-stepper"><button type="button" class="qty-btn" onclick="changeCartQty(${idx},-1)">-</button><span style="font-size:13px;font-weight:700;min-width:20px;text-align:center;">${item.qty}</span><button type="button" class="qty-btn" onclick="changeCartQty(${idx},1)">+</button></div></div></div>`).join("");
+      body.insertAdjacentHTML("beforeend", `
+        <section style="border-top:1px solid var(--border-soft);margin-top:16px;padding-top:16px;"><h4 style="margin:0 0 12px;color:var(--text-ink);">Data Pemesan</h4>
+        <label for="order-customer-name">Nama pelanggan *</label><input id="order-customer-name" type="text" maxlength="80" autocomplete="name" placeholder="Nama lengkap" value="${escapeHtml(orderCustomer.name)}" oninput="orderCustomer.name=this.value" style="width:100%;box-sizing:border-box;margin:6px 0 10px;padding:11px;border:1px solid var(--border-soft);border-radius:10px;">
+        <label for="order-customer-phone">Nomor WhatsApp *</label><input id="order-customer-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx" value="${escapeHtml(orderCustomer.phone)}" oninput="orderCustomer.phone=this.value" style="width:100%;box-sizing:border-box;margin:6px 0 12px;padding:11px;border:1px solid var(--border-soft);border-radius:10px;">
+        <div style="font-weight:700;margin-bottom:7px;">Metode pengambilan *</div><label><input type="radio" name="order-method" value="pickup" ${orderCustomer.method==="pickup"?"checked":""} onchange="setOrderMethod(this.value)"> Ambil sendiri</label> <label style="margin-left:10px;"><input type="radio" name="order-method" value="delivery" ${orderCustomer.method==="delivery"?"checked":""} onchange="setOrderMethod(this.value)"> Pesan antar</label>
+        <div id="order-address-wrap" style="${orderCustomer.method==="delivery"?"":"display:none;"}margin-top:10px;"><label for="order-customer-address">Alamat pengantaran *</label><textarea id="order-customer-address" rows="2" maxlength="300" placeholder="Alamat lengkap dan patokan" oninput="orderCustomer.address=this.value" style="width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1px solid var(--border-soft);border-radius:10px;">${escapeHtml(orderCustomer.address)}</textarea></div>
+        <label for="order-customer-note" style="display:block;margin-top:10px;">Catatan pelanggan</label><textarea id="order-customer-note" rows="2" maxlength="300" placeholder="Catatan tambahan (opsional)" oninput="orderCustomer.note=this.value" style="width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1px solid var(--border-soft);border-radius:10px;">${escapeHtml(orderCustomer.note)}</textarea></section>`);
+      const subtotal = cartItems.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+      foot.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:8px;"><span>Total menu</span><span style="color:var(--accent-maroon);">${formatRupiah(subtotal)}</span></div><p style="font-size:11px;color:var(--text-muted);margin:0 0 10px;">${orderCustomer.method==="delivery"?"Biaya antar ditentukan admin. Total akhir menunggu persetujuan Anda.":"Total tagihan sesuai jumlah menu."}</p><button type="button" class="btn-primary-maroon" style="width:100%;" onclick="checkoutWhatsApp()">Kirim Pesanan via WhatsApp</button>`;
     }
+    function setOrderMethod(method) { orderCustomer.method = method === "delivery" ? "delivery" : "pickup"; renderCartDrawer(); }
 
     function changeCartQty(idx, delta) {
       if (!cartItems[idx]) return;
@@ -3130,14 +3113,21 @@
 
     function checkoutWhatsApp() {
       if (!cartItems.length) return;
-      const lines = cartItems.map((i, idx) => {
-        const notePart = i.note ? "\n   [" + i.note + "]" : "";
-        return `${idx + 1}. ${i.name} (${i.qty}x) - ${formatRupiah(i.unitPrice * i.qty)}${notePart}`;
-      });
-      const total = cartItems.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
-      const text = "Halo *Dapur Kita*, saya ingin memesan:\n\n" + lines.join("\n") + "\n\n*Total: " + formatRupiah(total) + "*";
-      const phone = String(siteState.whatsappNumber || "6281234567890").replace(/\D/g, "");
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      const customerName = String(orderCustomer.name || "").trim();
+      const customerPhone = String(orderCustomer.phone || "").trim();
+      const customerAddress = String(orderCustomer.address || "").trim();
+      if (!customerName) { showToast("Nama pelanggan wajib diisi."); document.getElementById("order-customer-name")?.focus(); return; }
+      if (!customerPhone || !/^[+0-9()\s.-]{8,20}$/.test(customerPhone)) { showToast("Masukkan nomor WhatsApp yang valid."); document.getElementById("order-customer-phone")?.focus(); return; }
+      if (orderCustomer.method === "delivery" && !customerAddress) { showToast("Alamat pengantaran wajib diisi."); document.getElementById("order-customer-address")?.focus(); return; }
+      const subtotal = cartItems.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+      const itemLines = cartItems.map((item, index) => `${index + 1}. ${item.name} (${item.qty} x ${formatRupiah(item.unitPrice)}) = ${formatRupiah(item.unitPrice * item.qty)}${item.note ? "\n   Komposisi/Catatan: " + item.note : ""}`);
+      const now = new Date();
+      const orderNumber = "DK-" + now.toISOString().replace(/[-:TZ.]/g, "").slice(0,14) + "-" + Math.random().toString(36).slice(2,5).toUpperCase();
+      const dateTime = now.toLocaleString("id-ID", { timeZone:"Asia/Jakarta", dateStyle:"full", timeStyle:"short" }) + " WIB";
+      const isDelivery = orderCustomer.method === "delivery";
+      const lines = ["*PESANAN BARU — DAPUR KITA*","", "*Nomor Pesanan:* " + orderNumber, "*Tanggal & Jam:* " + dateTime, "*Nama Pelanggan:* " + customerName, "*Nomor WhatsApp:* " + customerPhone, "*Metode:* " + (isDelivery ? "Pesan Antar" : "Ambil Sendiri"), ...(isDelivery ? ["*Alamat:* " + customerAddress, "*Biaya Antar:* Menunggu konfirmasi admin"] : []), "", "*RINCIAN PESANAN*", ...itemLines, "", "*Total Menu:* " + formatRupiah(subtotal), ...(isDelivery ? ["*Total Tagihan Akhir:* Menunggu biaya antar dan konfirmasi admin"] : ["*Total Tagihan:* " + formatRupiah(subtotal)]), "", "*Catatan Pelanggan:* " + (String(orderCustomer.note || "").trim() || "-"), "", isDelivery ? "Mohon informasikan biaya antar dan total tagihan akhir. Saya akan menyetujui total akhir sebelum pesanan diproses." : "Mohon konfirmasi pesanan sebelum diproses."];
+      const url = "https://wa.me/6285813465703?text=" + encodeURIComponent(lines.join("\n"));
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     /* ================= CATERING ================= */
