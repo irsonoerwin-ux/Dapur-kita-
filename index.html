@@ -2559,6 +2559,14 @@
     const SUPABASE_URL = "https://yjtbigrqvvtqurzqmfiw.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_jcBjcTEjq1TOuxUuGL-8Pw_bItfIN7N";
     const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Klien khusus checkout: tidak memakai sesi login admin yang mungkin aktif di browser.
+    const orderCloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      }
+    });
     const STORAGE_KEY = "dapur_kita_site_state_v10";
     const ADMIN_PIN = "1234";
     const FALLBACK_IMAGE = "https://raw.githubusercontent.com/irsonoerwin-ux/Dapur-kita-/main/assets/dapur-kita-placeholder.webp";
@@ -3152,7 +3160,7 @@
           customer_note: String(orderCustomer.note || "").trim()
         };
 
-        const { error } = await cloud.from("customer_orders").insert(payload);
+        const { error } = await orderCloud.from("customer_orders").insert(payload);
         if (error) throw error;
 
         const dateTime = now.toLocaleString("id-ID", { timeZone:"Asia/Jakarta", dateStyle:"full", timeStyle:"short" }) + " WIB";
