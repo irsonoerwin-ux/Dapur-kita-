@@ -2998,12 +2998,19 @@
         </label>
       `).join("");
 
-      const addonChecks = (siteState.addons || []).filter(a => a.active !== false).map(a => `
-        <label class="check-row">
-          <span><input type="checkbox" class="addon-cb" data-price="${Number(a.price)}" value="${escapeHtml(a.name)}" /> ${escapeHtml(a.name)}</span>
-          <strong style="font-size:12px; color:var(--accent-maroon);">+${formatRupiah(a.price)}</strong>
-        </label>
-      `).join("");
+      const addonChecks = (siteState.addons || []).map(a => {
+        const available = a.active !== false;
+        return `
+          <label class="check-row" style="${available ? "" : "opacity:.58; cursor:not-allowed;"}">
+            <span style="display:flex; align-items:center; gap:7px; min-width:0;">
+              <input type="checkbox" class="addon-cb" data-price="${Number(a.price)}" value="${escapeHtml(a.name)}" ${available ? "" : "disabled aria-label=\"" + escapeHtml(a.name) + " habis\""} />
+              <span style="${available ? "" : "text-decoration:line-through;"}">${escapeHtml(a.name)}</span>
+              ${available ? "" : '<strong style="font-size:10px; color:#B42318; letter-spacing:.3px;">HABIS</strong>'}
+            </span>
+            <strong style="font-size:12px; color:${available ? "var(--accent-maroon)" : "var(--text-muted)"}; ${available ? "" : "text-decoration:line-through;"}">+${formatRupiah(a.price)}</strong>
+          </label>
+        `;
+      }).join("");
 
       const compositionDialog = document.querySelector("#composition-modal .modal-dialog");
       compositionDialog.classList.toggle("vegetable-order-modal", isVegetable);
