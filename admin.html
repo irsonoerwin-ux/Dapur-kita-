@@ -1547,8 +1547,11 @@
       const total = Number(o.subtotal) + fee;
       const upd = await cloud.from("customer_orders").update({delivery_fee:fee,total_amount:total,status:"waiting_customer",updated_at:new Date().toISOString()}).eq("id",orderId);
       if (upd.error) { showToast("Gagal menyimpan tagihan: " + upd.error.message); return; }
-      const msg = "*KONFIRMASI PESANAN DAPUR KITA*\\nNomor: " + o.order_number + "\\nTotal menu: " + orderMoney(o.subtotal) + "\\nBiaya antar: " + orderMoney(fee) + "\\n*TOTAL TAGIHAN: " + orderMoney(total) + "*\\n\\nMohon balas SETUJU agar pesanan dapat kami proses."; 
-      window.open("https://wa.me/" + String(o.customer_phone).replace(/\\D/g,"") + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      const msg = ["*KONFIRMASI PESANAN DAPUR KITA*", "Nomor: " + o.order_number, "Total menu: " + orderMoney(o.subtotal), "Biaya antar: " + orderMoney(fee), "*TOTAL TAGIHAN: " + orderMoney(total) + "*", "Mohon balas SETUJU agar pesanan dapat kami proses."].join(String.fromCharCode(10));
+      let customerWa = String(o.customer_phone).replace(/[^0-9]/g, "");
+      if (customerWa.startsWith("0")) customerWa = "62" + customerWa.slice(1);
+      else if (customerWa.startsWith("8")) customerWa = "62" + customerWa;
+      window.open("https://wa.me/" + customerWa + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
       showToast("Tagihan dikirim. Menunggu persetujuan pelanggan."); await loadOrdersAdmin();
     }
     async function approveCustomerOrder(orderId) { const r = await cloud.from("customer_orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
