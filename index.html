@@ -3111,23 +3111,80 @@
       renderCartDrawer();
     }
 
-    function checkoutWhatsApp() {
-      if (!cartItems.length) return;
+    let checkoutSubmitting = false;
+
+    async function checkoutWhatsApp() {
+      if (!cartItems.length || checkoutSubmitting) return;
       const customerName = String(orderCustomer.name || "").trim();
       const customerPhone = String(orderCustomer.phone || "").trim();
       const customerAddress = String(orderCustomer.address || "").trim();
       if (!customerName) { showToast("Nama pelanggan wajib diisi."); document.getElementById("order-customer-name")?.focus(); return; }
-      if (!customerPhone || !/^[+0-9()\s.-]{8,20}$/.test(customerPhone)) { showToast("Masukkan nomor WhatsApp yang valid."); document.getElementById("order-customer-phone")?.focus(); return; }
+      if (!/^[+0-9()\s.-]{8,20}$/.test(customerPhone)) { showToast("Masukkan nomor WhatsApp yang valid."); document.getElementById("order-customer-phone")?.focus(); return; }
       if (orderCustomer.method === "delivery" && !customerAddress) { showToast("Alamat pengantaran wajib diisi."); document.getElementById("order-customer-address")?.focus(); return; }
-      const subtotal = cartItems.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
-      const itemLines = cartItems.map((item, index) => `${index + 1}. ${item.name} (${item.qty} x ${formatRupiah(item.unitPrice)}) = ${formatRupiah(item.unitPrice * item.qty)}${item.note ? "\n   Komposisi/Catatan: " + item.note : ""}`);
-      const now = new Date();
-      const orderNumber = "DK-" + now.toISOString().replace(/[-:TZ.]/g, "").slice(0,14) + "-" + Math.random().toString(36).slice(2,5).toUpperCase();
-      const dateTime = now.toLocaleString("id-ID", { timeZone:"Asia/Jakarta", dateStyle:"full", timeStyle:"short" }) + " WIB";
-      const isDelivery = orderCustomer.method === "delivery";
-      const lines = ["*PESANAN BARU — DAPUR KITA*","", "*Nomor Pesanan:* " + orderNumber, "*Tanggal & Jam:* " + dateTime, "*Nama Pelanggan:* " + customerName, "*Nomor WhatsApp:* " + customerPhone, "*Metode:* " + (isDelivery ? "Pesan Antar" : "Ambil Sendiri"), ...(isDelivery ? ["*Alamat:* " + customerAddress, "*Biaya Antar:* Menunggu konfirmasi admin"] : []), "", "*RINCIAN PESANAN*", ...itemLines, "", "*Total Menu:* " + formatRupiah(subtotal), ...(isDelivery ? ["*Total Tagihan Akhir:* Menunggu biaya antar dan konfirmasi admin"] : ["*Total Tagihan:* " + formatRupiah(subtotal)]), "", "*Catatan Pelanggan:* " + (String(orderCustomer.note || "").trim() || "-"), "", isDelivery ? "Mohon informasikan biaya antar dan total tagihan akhir. Saya akan menyetujui total akhir sebelum pesanan diproses." : "Mohon konfirmasi pesanan sebelum diproses."];
-      const url = "https://wa.me/6285813465703?text=" + encodeURIComponent(lines.join("\n"));
-      window.open(url, "_blank", "noopener,noreferrer");
+
+      const waWindow = window.open("about:blank", "_blank");
+      if (!waWindow) { showToast("Izinkan pop-up agar WhatsApp dapat dibuka setelah pesanan tersimpan."); return; }
+      checkoutSubmitting = true;
+      const submitButton = document.querySelector("#cart-drawer-foot button");
+      if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Menyimpan Pesanan..."; }
+
+      try {
+        const items = cartItems.map(item => ({
+          menu_id: item.menuId || item.id || null,
+          name: String(item.name || ""),
+          quantity: Number(item.qty || 0),
+          unit_price: Number(item.unitPrice || 0),
+          line_total: Number(item.unitPrice || 0) * Number(item.qty || 0),
+          composition: String(item.note || "")
+        }));
+        const subtotal = items.reduce((sum, item) => sum + item.line_total, 0);
+        const now = new Date();
+        const orderNumber = "DK-" + now.toISOString().replace(/[-:TZ.]/g, "").slice(0,14) + "-" + Math.random().toString(36).slice(2,5).toUpperCase();
+        const isDelivery = orderCustomer.method === "delivery";
+        const payload = {
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          fulfillment_method: isDelivery ? "delivery" : "pickup",
+          delivery_address: isDelivery ? customerAddress : null,
+          items: items,
+          subtotal: subtotal,
+          customer_note: String(orderCustomer.note || "").trim()
+        };
+
+        const { error } = await cloud.from("customer_orders").insert(payload);
+        if (error) throw error;
+
+        const dateTime = now.toLocaleString("id-ID", { timeZone:"Asia/Jakarta", dateStyle:"full", timeStyle:"short" }) + " WIB";
+        const itemLines = items.map((item, index) =>
+          (index + 1) + ". " + item.name + " (" + item.quantity + " x " + formatRupiah(item.unit_price) + ") = " + formatRupiah(item.line_total) + (item.composition ? "\n   Komposisi/Catatan: " + item.composition : "")
+        );
+        const lines = [
+          "*PESANAN BARU — DAPUR KITA*","",
+          "*Nomor Pesanan:* " + orderNumber,
+          "*Tanggal & Jam:* " + dateTime,
+          "*Nama Pelanggan:* " + customerName,
+          "*Nomor WhatsApp:* " + customerPhone,
+          "*Metode:* " + (isDelivery ? "Pesan Antar" : "Ambil Sendiri"),
+          ...(isDelivery ? ["*Alamat:* " + customerAddress, "*Biaya Antar:* Menunggu konfirmasi admin"] : []),
+          "","*RINCIAN PESANAN*",...itemLines,"",
+          "*Total Menu:* " + formatRupiah(subtotal),
+          ...(isDelivery ? ["*Total Tagihan Akhir:* Menunggu biaya antar dan konfirmasi admin"] : ["*Total Tagihan:* " + formatRupiah(subtotal)]),
+          "","*Catatan Pelanggan:* " + (String(orderCustomer.note || "").trim() || "-"),"",
+          isDelivery
+            ? "Mohon informasikan biaya antar dan total tagihan akhir. Saya akan menyetujui total akhir sebelum pesanan diproses."
+            : "Mohon konfirmasi pesanan sebelum diproses."
+        ];
+        waWindow.location.href = "https://wa.me/6285813465703?text=" + encodeURIComponent(lines.join("\n"));
+        showToast("Pesanan tersimpan. WhatsApp sedang dibuka.");
+      } catch (error) {
+        waWindow.close();
+        console.error("Gagal menyimpan pesanan ke Supabase:", error);
+        showToast("Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.");
+      } finally {
+        checkoutSubmitting = false;
+        if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Kirim Pesanan via WhatsApp"; }
+      }
     }
 
     /* ================= CATERING ================= */
