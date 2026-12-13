@@ -1141,7 +1141,7 @@
             <div class="form-group">
               <label class="form-label">Deskripsi Menu</label>
               <textarea id="adm-menu-desc" class="form-control" rows="2" placeholder="Contoh: Paha ayam berbumbu rempah, digoreng renyah dengan kremesan gurih.">${editTarget ? escapeHtml(editTarget.description || "") : ""}</textarea>
-            </div></div></details>
+            </div></details>
             <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">02 · Harga Menu</summary><div style="margin-top:12px;">
             <div class="admin-grid-2">
               <div class="form-group">
@@ -1160,7 +1160,7 @@
               <input type="text" id="adm-menu-img" class="form-control" value="${editTarget ? escapeHtml(editTarget.image) : FALLBACK_IMAGE}" />
               <input type="file" accept="image/*" style="margin-top:6px; font-size:12px;" onchange="handleFileUpload(this, 'adm-menu-img')" />
             </div>
-            </div></div></details>
+            </div></details>
             <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary><div style="margin-top:12px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
@@ -1209,6 +1209,7 @@
             }).join("")}
           </div>`}
 
+          ${!menuEditorOpen ? `
           <div class="admin-card">
             <h2 class="card-heading">
               <span>Daftar Hidangan &amp; Ceklis 4 Menu Favorit (${siteState.menus.length})</span>
@@ -1228,7 +1229,8 @@
                         <div style="font-weight:700; font-size:13.5px;">${escapeHtml(m.name)}</div>
                         <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(m.category)} • ${formatRupiah(m.price)}</div>
                         <div style="font-size:11px; color:var(--accent-maroon);">${m.category === "Sayuran Siap Saji" ? "Harga per porsi • Komposisi tidak diperlukan" : "Komposisi: " + escapeHtml(compList.join(", ") || "-")}</div>
-                      </div>
+                      ` : ""}
+          </div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                       ${m.category === "Sayuran Siap Saji" ? "" : `<button type="button" class="admin-edit-btn" onclick="quickCompMenuId=(quickCompMenuId==='${escapeHtml(m.id)}' ? null : '${escapeHtml(m.id)}'); renderWorkspace();">${isCompOpen ? "Tutup Ceklis" : "☑️ Ceklis Komposisi"}</button>`}
