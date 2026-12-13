@@ -1108,7 +1108,7 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${siteState.categories.map(cat => `
-                <button type="button" class="chip-pill" aria-expanded="${selectedAdminMenuCategory === cat}" onclick="selectedAdminMenuCategory='${escapeHtml(cat)}'; editingMenuId=null; renderWorkspace();" style="cursor:pointer; border:1px solid ${selectedAdminMenuCategory === cat ? 'var(--accent-maroon)' : 'var(--border-soft)'}; background:${selectedAdminMenuCategory === cat ? 'var(--surface-warm)' : 'transparent'}; font-weight:${selectedAdminMenuCategory === cat ? '800' : '600'};">
+                <button type="button" class="chip-pill" aria-expanded="${selectedAdminMenuCategory === cat}" onclick="selectedAdminMenuCategory='${escapeHtml(cat)}'; editingMenuId=null; isAddingMenu=false; renderWorkspace();" style="cursor:pointer; border:1px solid ${selectedAdminMenuCategory === cat ? 'var(--accent-maroon)' : 'var(--border-soft)'}; background:${selectedAdminMenuCategory === cat ? 'var(--surface-warm)' : 'transparent'}; font-weight:${selectedAdminMenuCategory === cat ? '800' : '600'};">
                   ${escapeHtml(cat)} (${siteState.menus.filter(m => m.category === cat).length})
                 </button>
                 ${siteState.categories.length > 1 ? `<button type="button" onclick="deleteCategoryAdmin('${escapeHtml(cat)}')" aria-label="Hapus kategori ${escapeHtml(cat)}" style="border:none; background:none; color:#B42318; font-weight:800; cursor:pointer; padding:0 4px;">✕</button>` : ""}
@@ -1651,7 +1651,6 @@
       if (editingMenuId) {
         const idx = siteState.menus.findIndex(m => m.id === editingMenuId);
         if (idx >= 0) siteState.menus[idx] = { ...siteState.menus[idx], name, category, price, image, composition, description };
-        editingMenuId = null;
         isAddingMenu = false;
       } else {
         siteState.menus.push({ id: generateUid("menu"), name, category, price, image, composition, description });
@@ -1666,6 +1665,7 @@
           renderWorkspace();
           return;
         }
+        editingMenuId = null;
         isAddingMenu = false;
         showToast("Menu berhasil disimpan ke Supabase.");
         renderWorkspace();
