@@ -890,6 +890,7 @@
     cloud.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         cloudReady = false;
+        if (ordersRealtimeChannel) { cloud.removeChannel(ordersRealtimeChannel); ordersRealtimeChannel = null; }
         const adminShell = document.getElementById("admin-shell");
         const loginShell = document.getElementById("login-shell");
         if (adminShell) adminShell.classList.remove("authenticated");
@@ -934,6 +935,7 @@
       renderWorkspace();
 
       cloudReady = true;
+      ensureOrdersRealtime();
       document.getElementById("login-shell").style.display = "none";
     }
 
@@ -1507,6 +1509,17 @@
     }
 
     let orderAdminCache = [];
+    let ordersRealtimeChannel = null;
+
+    function ensureOrdersRealtime() {
+      if (!cloudReady || ordersRealtimeChannel) return;
+      ordersRealtimeChannel = cloud.channel("admin-customer-orders")
+        .on("postgres_changes", { event: "*", schema: "public", table: "customer_orders" }, function () {
+          if (activeTab === "orders") loadOrdersAdmin();
+        })
+        .subscribe();
+    }
+
     function orderMoney(v) { return formatRupiah(Number(v || 0)); }
     async function loadOrdersAdmin() {
       const host = document.getElementById("orders-admin-list"); if (!host || !cloudReady) return;
