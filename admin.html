@@ -1100,6 +1100,7 @@
         const menuEditorOpen = Boolean(editTarget || isAddingMenu);
         const editAddon = editingAddonIdx !== null && siteState.addons[editingAddonIdx] ? siteState.addons[editingAddonIdx] : null;
         box.innerHTML = `
+          ${!menuEditorOpen ? `
           <div class="admin-card">
             <h2 class="card-heading">Kategori Menu (${siteState.categories.length})</h2>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
@@ -1121,7 +1122,7 @@
                 <button type="button" class="btn-secondary-soft" onclick="openNewMenuAdmin();">+ Tambah menu di kategori ini</button>
               </div>
             </div>
-          </div>
+          ` : ""}
 
           ${menuEditorOpen ? `
           <div class="admin-card">
@@ -1164,7 +1165,6 @@
             <details style="border:1px solid var(--border-soft);border-radius:12px;padding:12px;margin:12px 0;"><summary style="font-weight:800;cursor:pointer;">04 · Simpan Perubahan</summary><div style="margin-top:12px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn-primary-maroon" onclick="saveMenuFormAdmin()">${editTarget ? "Simpan Perubahan Menu" : "+ Tambah Menu"}</button>
-              ${editTarget ? `<button type="button" class="btn-secondary-soft" onclick="editingMenuId=null; renderWorkspace();">Batal Edit</button>` : ""}
             </div></div></details>
             <div style="margin-top:12px;"><button type="button" class="btn-secondary-soft" onclick="cancelMenuEditorAdmin()">Batal dan Kembali ke Daftar</button></div>
           </div>
