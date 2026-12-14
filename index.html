@@ -4304,7 +4304,7 @@
       updateCartBadges();
     }
 
-        let lastCloudUpdatedAt = null;
+        Let lastCloudUpdatedAt = null;
     async function refreshCustomerData(silent = true) {
       try {
         const { data: row, error } = await cloud.from("site_state")
@@ -4346,56 +4346,6 @@
       });
       window.addEventListener("focus", () => refreshCustomerData(true));
     });
-  </script>
-
-  <!-- Panel Konfirmasi Pesanan WhatsApp -->
-  <div id="panel-konfirmasi-wa" style="max-width: 420px; margin: 32px auto; padding: 22px; border: 1px solid rgba(107, 22, 28, 0.2); border-radius: 16px; text-align: center; background: #FFFDF9; box-shadow: 0 12px 28px rgba(36, 20, 21, 0.10);">
-    <h3 style="margin: 0 0 6px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 26px; color: #4E0E13;">Konfirmasi Pesanan WhatsApp</h3>
-    <p style="margin: 0 0 14px; font-size: 13.5px; color: #665254;">Masukkan nomor WhatsApp pelanggan (diawali 62 atau 08):</p>
-    <input type="tel" id="wa-pelanggan" placeholder="Contoh: 6285813465703" style="width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1px solid rgba(107, 22, 28, 0.25); border-radius: 10px; box-sizing: border-box; font-size: 15px;" />
-    <div style="display: flex; gap: 10px; justify-content: center;">
-      <button type="button" onclick="kirimStatusWA('SETUJU')" style="flex: 1; background: #16a34a; color: #FFFFFF; padding: 12px; border: none; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer;">Setuju</button>
-      <button type="button" onclick="kirimStatusWA('TOLAK')" style="flex: 1; background: #dc2626; color: #FFFFFF; padding: 12px; border: none; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer;">Tolak</button>
-    </div>
-    <p id="status-wa" style="margin: 14px 0 0; font-size: 13.5px; font-weight: 600; color: #241415;"></p>
-  </div>
-
-  <script>
-    async function kirimStatusWA(keputusan) {
-      const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwNTGd8Ib-F1QeErkOkOcf6m9uW4T_tlBaN9hz5MVI0b8JJs8CsTZMIvyl1qskwnW9b/exec";
-      const inputNomor = document.getElementById("wa-pelanggan").value.trim();
-      const teksStatus = document.getElementById("status-wa");
-
-      if (!inputNomor) {
-        teksStatus.style.color = "#dc2626";
-        teksStatus.innerText = "Harap masukkan nomor WhatsApp terlebih dahulu.";
-        return;
-      }
-
-      const nomorBersih = inputNomor.replace(/[^0-9]/g, "").replace(/^0/, "62");
-      teksStatus.style.color = "#6B161C";
-      teksStatus.innerText = "Mengirim pesan WhatsApp...";
-
-      try {
-        const response = await fetch(URL_APPS_SCRIPT, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ phone: nomorBersih, status: keputusan })
-        });
-        const hasil = await response.json();
-
-        if (hasil.messages) {
-          teksStatus.style.color = "#16a34a";
-          teksStatus.innerText = "Terkirim! Status '" + keputusan + "' sudah masuk ke WhatsApp.";
-        } else {
-          teksStatus.style.color = "#dc2626";
-          teksStatus.innerText = "Gagal: " + (hasil.error ? hasil.error.message : "Periksa status persetujuan template atau token.");
-        }
-      } catch (err) {
-        teksStatus.style.color = "#dc2626";
-        teksStatus.innerText = "Gagal terhubung ke server jembatan.";
-      }
-    }
   </script>
 </body>
 </html>
