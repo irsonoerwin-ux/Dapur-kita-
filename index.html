@@ -2569,7 +2569,22 @@
     });
     const STORAGE_KEY = "dapur_kita_site_state_v10";
     const ADMIN_PIN = "1234";
-    const FALLBACK_IMAGE = "https://raw.githubusercontent.com/irsonoerwin-ux/Dapur-kita-/main/assets/dapur-kita-placeholder.webp";
+    const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=900&q=85";
+    const MENU_FALLBACK_IMAGES = {
+      "Ayam": [
+        "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=700&q=80",
+        "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=700&q=80"
+      ],
+      "Ikan": [
+        "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=80"
+      ],
+      "Bebek": [
+        "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80"
+      ],
+      "Sayuran Siap Saji": [
+        "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=80"
+      ]
+    };
 
     const DEFAULT_STATE = {
       whatsappNumber: "6281234567890",
@@ -2651,12 +2666,13 @@
       ]
     };
 
-    function sanitizeImageUrl(url) {
+    function sanitizeImageUrl(url, fallback = FALLBACK_IMAGE) {
       const val = String(url || "").trim();
-      if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(val)) {
+      const isPlaceholder = !val || val.includes("dapur-kita-placeholder.webp");
+      if (!isPlaceholder && /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(val)) {
         return val;
       }
-      return FALLBACK_IMAGE;
+      return fallback;
     }
 
     function generateUid(prefix) {
@@ -2683,11 +2699,16 @@
       });
       merged.categories = cleanedCats.length ? cleanedCats : ["Ayam", "Ikan", "Bebek"];
 
-      merged.menus = (Array.isArray(raw && raw.menus) && raw.menus.length ? raw.menus : DEFAULT_STATE.menus).map(m => ({
-        ...m,
-        category: cleanCatLabel(m.category),
-        image: sanitizeImageUrl(m.image)
-      }));
+      merged.menus = (Array.isArray(raw && raw.menus) && raw.menus.length ? raw.menus : DEFAULT_STATE.menus).map((m, index) => {
+        const category = cleanCatLabel(m.category);
+        const images = MENU_FALLBACK_IMAGES[category] || [FALLBACK_IMAGE];
+        const fallback = images[index % images.length];
+        return {
+          ...m,
+          category,
+          image: sanitizeImageUrl(m.image, fallback)
+        };
+      });
       // Migrasi harga default Paha Ayam Goreng Kremes dari Rp18.000 menjadi Rp21.000.
       merged.menus = merged.menus.map(m => m.id === "ayam-1" && Number(m.price) === 18000 ? { ...m, price: 21000 } : m);
 
@@ -4304,7 +4325,7 @@
       updateCartBadges();
     }
 
-        Let lastCloudUpdatedAt = null;
+    let lastCloudUpdatedAt = null;
     async function refreshCustomerData(silent = true) {
       try {
         const { data: row, error } = await cloud.from("site_state")
