@@ -509,44 +509,67 @@
     .hero-badges {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      max-width: 540px;
+      gap: 0;
+      max-width: 600px;
       width: 100%;
       min-width: 0;
+      margin-top: 8px;
+      padding: 18px 0;
+      border-top: 1px solid rgba(230, 198, 138, 0.55);
+      border-bottom: 1px solid rgba(230, 198, 138, 0.55);
     }
 
     .hero-badge {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      text-align: left;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      background: rgba(255, 253, 249, 0.06);
-      border: 1px solid rgba(230, 198, 138, 0.28);
-      backdrop-filter: blur(6px);
+      justify-content: flex-start;
+      gap: 9px;
+      text-align: center;
+      padding: 8px 14px;
       min-width: 0;
     }
 
+    .hero-badge + .hero-badge {
+      border-left: 1px solid rgba(230, 198, 138, 0.38);
+    }
+
     .hero-badge-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(230, 198, 138, 0.16);
-      border: 1px solid rgba(230, 198, 138, 0.4);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(230, 198, 138, 0.12);
+      border: 1px solid rgba(230, 198, 138, 0.72);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
+      font-size: 19px;
       flex-shrink: 0;
     }
 
+    .hero-badge-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
     .hero-badge-label {
-      font-size: 11.5px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14px;
       font-weight: 700;
-      line-height: 1.28;
-      color: #FFFDF9;
+      line-height: 1.25;
+      color: #E6C68A;
       word-break: break-word;
+    }
+
+    .hero-badge-description {
+      max-width: 165px;
+      font-size: 10.5px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: rgba(255, 253, 249, 0.82);
     }
 
     .hero-showcase {
@@ -2234,15 +2257,24 @@
         <div class="hero-badges">
           <div class="hero-badge">
             <span class="hero-badge-icon" aria-hidden="true">🍲</span>
-            <span class="hero-badge-label">Masakan Berkualitas</span>
+            <span class="hero-badge-copy">
+              <span class="hero-badge-label">Masakan Berkualitas</span>
+              <span class="hero-badge-description">Diolah dengan resep pilihan dan cita rasa rumahan.</span>
+            </span>
           </div>
           <div class="hero-badge">
             <span class="hero-badge-icon" aria-hidden="true">🌿</span>
-            <span class="hero-badge-label">Bahan Segar Pilihan</span>
+            <span class="hero-badge-copy">
+              <span class="hero-badge-label">Bahan Segar Pilihan</span>
+              <span class="hero-badge-description">Mengutamakan bahan berkualitas untuk setiap hidangan.</span>
+            </span>
           </div>
           <div class="hero-badge">
             <span class="hero-badge-icon" aria-hidden="true">🛵</span>
-            <span class="hero-badge-label">Pengiriman Cepat &amp; Tepat</span>
+            <span class="hero-badge-copy">
+              <span class="hero-badge-label">Pengiriman Cepat &amp; Tepat</span>
+              <span class="hero-badge-description">Pesanan diantar dengan pelayanan yang sigap.</span>
+            </span>
           </div>
         </div>
       </div>
