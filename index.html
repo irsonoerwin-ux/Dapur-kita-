@@ -2619,7 +2619,7 @@
     };
 
     const DEFAULT_STATE = {
-      whatsappNumber: "6281234567890",
+      whatsappNumber: "6285813465703",
       address: "Jl. Raya Pasar Rebo, Jakarta Timur",
       hoursText: "Senin – Minggu: 08.00 – 21.00 WIB",
       cateringNotice: "Pemesanan katering minimal H-2 sebelum acara.",
@@ -2720,6 +2720,8 @@
 
     function normalizeState(raw) {
       const merged = Object.assign({}, DEFAULT_STATE, raw || {});
+      // Migrasi nomor WhatsApp default lama ke nomor admin yang benar.
+      if (!raw || !raw.whatsappNumber || raw.whatsappNumber === "6281234567890") merged.whatsappNumber = DEFAULT_STATE.whatsappNumber;
       merged.hero = Object.assign({}, DEFAULT_STATE.hero, (raw && raw.hero) || {});
       merged.hero.image = sanitizeImageUrl(merged.hero.image);
 
