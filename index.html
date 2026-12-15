@@ -2714,7 +2714,8 @@
       <div class="order-confirmation-icon" aria-hidden="true">✓</div>
       <p class="order-confirmation-eyebrow">DAPUR KITA · INFORMASI PESANAN</p>
       <h1 class="order-confirmation-title" id="order-confirmation-title">Pesanan Menunggu Konfirmasi</h1>
-      <p class="order-confirmation-copy">Terima kasih. Detail pesanan Anda telah disimpan di sistem Dapur Kita. Admin akan memeriksa pesan WhatsApp dan menghubungi Anda melalui nomor WhatsApp yang dicantumkan.</p>
+      <p class="order-confirmation-copy">Terima kasih. Detail pesanan Anda telah masuk sistem Dapur Kita. Admin akan memeriksa pesan WhatsApp dan menghubungi Anda melalui nomor WhatsApp:</p>
+      <div class="order-confirmation-number">Nomor WhatsApp Pelanggan: <span id="order-confirmation-phone">-</span></div>
       <div class="order-confirmation-number">Nomor Pesanan: <span id="order-confirmation-number">-</span></div>
       <div class="order-confirmation-steps">
         <div class="order-confirmation-step"><span class="order-confirmation-step-icon">1</span><div><strong>Admin memeriksa pesanan</strong>Admin mencocokkan detail pesanan dengan pesan WhatsApp Anda.</div></div>
@@ -3334,6 +3335,7 @@
         return;
       }
       document.getElementById("order-confirmation-number").textContent = pendingOrder.orderNumber;
+      document.getElementById("order-confirmation-phone").textContent = pendingOrder.customerPhone || "-";
       document.getElementById("order-confirmation-screen").classList.add("open");
       document.body.style.overflow = "hidden";
     }
@@ -3395,6 +3397,7 @@
         // Penanda hanya dipakai untuk menampilkan halaman konfirmasi saat pelanggan kembali dari WhatsApp.
         sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, JSON.stringify({
           orderNumber: orderNumber,
+          customerPhone: customerPhone,
           createdAt: Date.now()
         }));
 
