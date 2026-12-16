@@ -1526,10 +1526,13 @@
 
     function orderMoney(v) { return formatRupiah(Number(v || 0)); }
     async function loadOrdersAdmin() {
-      const host = document.getElementById("orders-admin-list"); if (!host || !cloudReady) return;
+      const host = document.getElementById("orders-admin-list");
+      if (!host) return;
+      if (!cloudReady) { host.textContent = "Koneksi admin belum siap. Silakan login kembali atau muat ulang halaman."; return; }
       host.textContent = "Memuat pesanan...";
+      try {
       const result = await cloud.from("customer_orders").select("*").order("created_at", {ascending:false}).limit(100);
-      if (result.error) { host.textContent = "Gagal memuat pesanan: " + result.error.message; return; }
+      if (result.error) { console.error("Supabase customer_orders:", result.error); host.textContent = "Gagal memuat pesanan: " + result.error.message; return; }
       orderAdminCache = result.data || [];
       if (!orderAdminCache.length) { host.textContent = "Belum ada pesanan masuk."; return; }
       host.innerHTML = orderAdminCache.map(function(o) {
@@ -1543,6 +1546,10 @@
         else action = '<div class="order-status-editor" style="display:grid;gap:8px;margin-top:12px;"><label>Status proses<select class="form-control" id="status-' + o.id + '"><option value="confirmed" ' + (o.status === "confirmed" ? "selected" : "") + '>Dikonfirmasi</option><option value="preparing" ' + (o.status === "preparing" ? "selected" : "") + '>Sedang Diproses</option><option value="ready" ' + (o.status === "ready" ? "selected" : "") + '>Siap Diambil / Dikirim</option><option value="completed" ' + (o.status === "completed" ? "selected" : "") + '>Selesai</option><option value="cancelled" ' + (o.status === "cancelled" ? "selected" : "") + '>Dibatalkan</option></select></label><label>Catatan proses untuk pelanggan (opsional)<textarea class="form-control" id="process-note-' + o.id + '" rows="2" placeholder="Contoh: Pesanan siap diambil di kasir."></textarea></label><button type="button" class="btn-secondary-soft" id="send-status-' + o.id + '" onclick="saveOrderStatus(\'' + o.id + '\')">Kirim</button></div>';
         return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + (o.admin_note ? "<div style=\"margin:10px 0;padding:10px 12px;border-left:3px solid var(--accent-maroon);background:var(--surface-warm);border-radius:8px;\"><b>Riwayat proses admin</b><p style=\"white-space:pre-wrap;margin:6px 0 0;font-size:12px;line-height:1.6;\">" + escapeHtml(o.admin_note) + "</p></div>" : "") + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
       }).join("");
+      } catch (error) {
+        console.error("Kesalahan loadOrdersAdmin:", error);
+        host.textContent = "Terjadi kesalahan saat memuat pesanan: " + (error && error.message ? error.message : "Periksa koneksi internet.");
+      }
     }
     async function sendOrderTotal(orderId) {
       const o = orderAdminCache.find(function(x){return x.id===orderId;}); if (!o) return;
