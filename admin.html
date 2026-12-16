@@ -2171,15 +2171,26 @@
     }
 
     document.addEventListener("DOMContentLoaded", async function () {
-      const { data } = await cloud.auth.getSession();
+      const { data, error: sessionError } = await cloud.auth.getSession();
+      const isOrdersLink = window.location.hash === "#orders";
+
+      // Link pesanan dari WhatsApp hanya untuk admin yang sudah memiliki sesi aktif.
+      // Pengunjung/pelanggan tanpa sesi admin langsung dikembalikan ke halaman utama.
+      if (isOrdersLink && (sessionError || !data || !data.session)) {
+        window.location.replace("index.html");
+        return;
+      }
+
       if (data && data.session) {
-        try { await initializeAdminSession(data.session.user); }
-        catch (error) {
+        try {
+          await initializeAdminSession(data.session.user);
+        } catch (error) {
           cloudReady = false;
           document.getElementById("admin-shell").classList.remove("authenticated");
           document.getElementById("login-shell").style.display = "flex";
           document.getElementById("login-message").textContent = error.message || "Silakan login kembali.";
           await cloud.auth.signOut();
+          if (isOrdersLink) window.location.replace("index.html");
         }
       }
     });
