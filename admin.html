@@ -2172,12 +2172,18 @@
 
     document.addEventListener("DOMContentLoaded", async function () {
       const { data, error: sessionError } = await cloud.auth.getSession();
-      const isOrdersLink = window.location.hash === "#orders";
+      const params = new URLSearchParams(window.location.search);
+      const isOrdersLink = params.get("orders") === "1" || window.location.hash === "#orders";
+      const isLoginLink = params.get("login") === "1";
 
-      // Link pesanan dari WhatsApp hanya untuk admin yang sudah memiliki sesi aktif.
-      // Pengunjung/pelanggan tanpa sesi admin langsung dikembalikan ke halaman utama.
+      // Hanya URL login khusus dan tautan pesanan yang boleh membuka halaman admin.
+      // Tautan pesanan tidak menampilkan form login kepada pelanggan.
+      if (!isOrdersLink && !isLoginLink) {
+        window.location.replace("../");
+        return;
+      }
       if (isOrdersLink && (sessionError || !data || !data.session)) {
-        window.location.replace("index.html");
+        window.location.replace("../");
         return;
       }
 
