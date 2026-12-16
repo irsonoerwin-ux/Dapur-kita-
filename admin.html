@@ -933,6 +933,8 @@
       document.querySelector(".topbar-sub").textContent = "Perubahan tersimpan ke Supabase dan dapat dilihat pelanggan.";
       renderStats();
       renderWorkspace();
+      // Tautan khusus admin dari pesan pesanan langsung membuka tab Manajemen Pesanan setelah login.
+      if (window.location.hash === "#orders") switchTab("orders");
 
       cloudReady = true;
       ensureOrdersRealtime();
