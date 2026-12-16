@@ -929,6 +929,9 @@
         siteState = normalizeState(DEFAULT_STATE);
       }
 
+      // Tandai koneksi siap sebelum renderWorkspace karena tab Pesanan memanggil loadOrdersAdmin(),
+      // yang mensyaratkan cloudReady === true.
+      cloudReady = true;
       document.getElementById("admin-shell").classList.add("authenticated");
       document.querySelector(".topbar-sub").textContent = "Perubahan tersimpan ke Supabase dan dapat dilihat pelanggan.";
       renderStats();
@@ -936,7 +939,6 @@
       // Tautan khusus admin dari pesan pesanan langsung membuka tab Manajemen Pesanan setelah login.
       if (new URLSearchParams(window.location.search).get("orders") === "1" || window.location.hash === "#orders") switchTab("orders");
 
-      cloudReady = true;
       ensureOrdersRealtime();
       document.getElementById("login-shell").style.display = "none";
     }
