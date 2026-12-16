@@ -1555,7 +1555,48 @@
       showToast("Tagihan dikirim. Menunggu persetujuan pelanggan."); await loadOrdersAdmin();
     }
     async function approveCustomerOrder(orderId) { const r = await cloud.from("customer_orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
-    async function saveOrderStatus(orderId) { const el=document.getElementById("status-"+orderId); if(!el)return; const r=await cloud.from("customer_orders").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",orderId); if(r.error)return showToast("Gagal: "+r.error.message); showToast("Status pesanan diperbarui."); await loadOrdersAdmin(); }
+    async function saveOrderStatus(orderId) {
+      const el = document.getElementById("status-" + orderId);
+      if (!el) return;
+      const order = orderAdminCache.find(function(item) { return item.id === orderId; });
+      if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
+
+      const nextStatus = el.value;
+      // Buka tab WhatsApp saat klik masih berada dalam interaksi pengguna agar tidak diblokir browser.
+      let waWindow = null;
+      if (nextStatus === "preparing") waWindow = window.open("about:blank", "_blank");
+
+      const r = await cloud.from("customer_orders")
+        .update({status:nextStatus,updated_at:new Date().toISOString()})
+        .eq("id",orderId);
+      if (r.error) {
+        if (waWindow) waWindow.close();
+        return showToast("Gagal: " + r.error.message);
+      }
+
+      if (nextStatus === "preparing") {
+        let customerWa = String(order.customer_phone || "").replace(/[^0-9]/g, "");
+        if (customerWa.startsWith("0")) customerWa = "62" + customerWa.slice(1);
+        else if (customerWa.startsWith("8")) customerWa = "62" + customerWa;
+        const message = [
+          "*DAPUR KITA — PESANAN SEDANG DIPROSES*",
+          "Halo " + (order.customer_name || "Pelanggan") + ",",
+          "Pesanan Anda telah dikonfirmasi dan saat ini sedang disiapkan oleh tim dapur kami.",
+          "Nomor Pesanan: " + order.order_number,
+          "Terima kasih telah memesan di Dapur Kita. Kami akan mengirimkan informasi berikutnya melalui WhatsApp."
+        ].join(String.fromCharCode(10));
+        if (customerWa.length >= 10 && waWindow) {
+          waWindow.location.href = "https://wa.me/" + customerWa + "?text=" + encodeURIComponent(message);
+          showToast("Status diperbarui. WhatsApp pelanggan dibuka dengan pesan siap dikirim.");
+        } else {
+          if (waWindow) waWindow.close();
+          showToast("Status diperbarui, tetapi WhatsApp tidak dapat dibuka. Periksa nomor pelanggan atau izinkan pop-up.");
+        }
+      } else {
+        showToast("Status pesanan diperbarui.");
+      }
+      await loadOrdersAdmin();
+    }
     async function deleteCustomerOrder(orderId) {
       const order = orderAdminCache.find(function (item) { return item.id === orderId; });
       if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
