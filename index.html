@@ -3642,34 +3642,13 @@
     }
 
     function openAdminModal() {
-      if (!isAdminAuthenticated) {
-        document.getElementById("admin-modal-body").innerHTML = `
-          <div class="admin-card">
-            <div class="form-group">
-              <label class="form-label" for="admin-pin-input">Masukkan PIN Admin</label>
-              <input type="password" id="admin-pin-input" class="form-control" placeholder="PIN bawaan: 1234" onkeydown="if(event.key==='Enter') verifyAdminPin();" />
-            </div>
-            <button type="button" class="btn-secondary-soft" onclick="document.getElementById('admin-pin-input').value='${ADMIN_PIN}'; verifyAdminPin();">Masuk Cepat Demo</button>
-          </div>
-        `;
-        document.getElementById("admin-modal-foot").innerHTML = `
-          <button type="button" class="btn-secondary-soft" onclick="closeModal('admin-modal')">Tutup</button>
-          <button type="button" class="btn-primary-maroon" onclick="verifyAdminPin()">Masuk</button>
-        `;
-      } else {
-        renderAdminWorkspace();
-      }
-      document.getElementById("admin-modal").classList.add("open");
+      // Panel admin lama berbasis PIN lokal dihapus. Arahkan hanya ke autentikasi Supabase.
+      window.location.href = "admin?login=1";
     }
 
     function verifyAdminPin() {
-      const pin = (document.getElementById("admin-pin-input").value || "").trim();
-      if (pin === ADMIN_PIN) {
-        isAdminAuthenticated = true;
-        renderAdminWorkspace();
-      } else {
-        showToast("PIN salah");
-      }
+      showToast("Login admin telah dipindahkan ke halaman login aman.");
+      window.location.href = "admin?login=1";
     }
 
     function renderAdminWorkspace() {
