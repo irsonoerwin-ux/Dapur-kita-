@@ -1585,12 +1585,18 @@
           "Nomor Pesanan: " + order.order_number,
           "Terima kasih telah memesan di Dapur Kita. Kami akan mengirimkan informasi berikutnya melalui WhatsApp."
         ].join(String.fromCharCode(10));
-        if (customerWa.length >= 10 && waWindow) {
-          waWindow.location.href = "https://wa.me/" + customerWa + "?text=" + encodeURIComponent(message);
-          showToast("Status diperbarui. WhatsApp pelanggan dibuka dengan pesan siap dikirim.");
+        if (customerWa.length >= 10) {
+          const whatsappUrl = "https://wa.me/" + customerWa + "?text=" + encodeURIComponent(message);
+          if (waWindow) {
+            waWindow.location.href = whatsappUrl;
+            showToast("Status tersimpan. WhatsApp pelanggan dibuka; tekan Kirim untuk mengirim pemberitahuan.");
+          } else {
+            // Fallback bila browser memblokir tab baru: buka WhatsApp pada tab aktif.
+            window.location.href = whatsappUrl;
+          }
         } else {
           if (waWindow) waWindow.close();
-          showToast("Status diperbarui, tetapi WhatsApp tidak dapat dibuka. Periksa nomor pelanggan atau izinkan pop-up.");
+          showToast("Status tersimpan, tetapi nomor WhatsApp pelanggan tidak valid. Periksa nomor pada pesanan.");
         }
       } else {
         showToast("Status pesanan diperbarui.");
