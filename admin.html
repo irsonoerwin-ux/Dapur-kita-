@@ -934,7 +934,7 @@
       renderStats();
       renderWorkspace();
       // Tautan khusus admin dari pesan pesanan langsung membuka tab Manajemen Pesanan setelah login.
-      if (window.location.hash === "#orders") switchTab("orders");
+      if (new URLSearchParams(window.location.search).get("orders") === "1" || window.location.hash === "#orders") switchTab("orders");
 
       cloudReady = true;
       ensureOrdersRealtime();
