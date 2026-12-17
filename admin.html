@@ -1811,11 +1811,10 @@
         {key:"received",label:"Pesanan diterima"},
         {key:"waiting_customer",label:"Total tagihan dikirim · menunggu pelanggan"},
         {key:"confirmed",label:"Pesanan dikonfirmasi"},
-        {key:"preparing",label:"Sedang diproses"},
         {key:"ready",label:order.fulfillment_method === "delivery" ? "Siap dikirim" : "Siap diambil"},
         {key:"completed",label:"Pesanan selesai"}
       ];
-      const rank = {new:0,waiting_customer:1,confirmed:2,preparing:3,ready:4,completed:5,cancelled:5};
+      const rank = {new:0,waiting_customer:1,confirmed:2,ready:3,completed:4,cancelled:4};
       const current = rank[order.status] == null ? 0 : rank[order.status];
       const entries = String(order.admin_note || "").split(String.fromCharCode(10)).filter(Boolean);
       const cancelled = order.status === "cancelled";
@@ -1827,7 +1826,6 @@
           const text = entry.toLowerCase();
           return (step.key === "waiting_customer" && /menunggu persetujuan|tagihan dikirim/.test(text)) ||
             (step.key === "confirmed" && /dikonfirmasi/.test(text)) ||
-            (step.key === "preparing" && /sedang diproses/.test(text)) ||
             (step.key === "ready" && /siap diambil|siap dikirim/.test(text)) ||
             (step.key === "completed" && /selesai/.test(text));
         });
