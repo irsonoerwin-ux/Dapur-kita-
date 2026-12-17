@@ -1848,12 +1848,14 @@
       host.innerHTML = orderAdminCache.map(function(o) {
         const isDelivery = o.fulfillment_method === "delivery";
         const items = (o.items || []).map(function(i) { return "<li><b>" + escapeHtml(i.name) + "</b> × " + Number(i.quantity) + " — " + orderMoney(i.line_total) + (i.composition ? "<br><small>Komposisi: " + escapeHtml(i.composition) + "</small>" : "") + "</li>"; }).join("");
-        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Sedang Diproses",ready:"Siap Diambil / Dikirim",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
+        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:isDelivery?"Siap Diantar":"Siap Diambil",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
         let action = "";
         if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
         else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
         else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
-        else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+        else if (o.status === "confirmed") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="ready-order-' + o.id + '" onclick="markOrderReady(\'' + o.id + '\')">' + (isDelivery ? "Siap Diantar" : "Siap Diambil") + '</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+        else if (o.status === "ready") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Tandai Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+        else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
         return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + renderOrderProcessTimeline(o) + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
       }).join("");
       } catch (error) {
@@ -1881,7 +1883,7 @@
     async function approveCustomerOrder(orderId) { const order=orderAdminCache.find(function(x){return x.id===orderId;}); if(!order)return showToast("Pesanan tidak ditemukan."); const r = await cloud.from("customer_orders").update({status:"confirmed",admin_note:appendOrderProcessNote(order.admin_note,"Pelanggan menyetujui · pesanan dikonfirmasi"),updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
     const orderStatusSaving = Object.create(null);
     function statusLabel(status) {
-      return ({confirmed:"Dikonfirmasi",preparing:"Sedang Diproses",ready:"Siap Diambil / Dikirim",completed:"Selesai",cancelled:"Dibatalkan"})[status] || status;
+      return ({confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:"Siap Diambil / Siap Diantar",completed:"Selesai",cancelled:"Dibatalkan"})[status] || status;
     }
     function statusWhatsAppMessage(order, status, note) {
       const hello = "Halo " + (order.customer_name || "Pelanggan") + ",";
@@ -1895,16 +1897,39 @@
       };
       return ["*DAPUR KITA — " + statusLabel(status).toUpperCase() + "*", hello, messages[status] || "Status pesanan Anda diperbarui menjadi " + statusLabel(status) + ".", ref, note ? "Catatan dari admin: " + note : "", "Terima kasih telah memesan di Dapur Kita."].filter(Boolean).join(String.fromCharCode(10));
     }
+    async function markOrderReady(orderId) {
+      if (orderStatusSaving[orderId]) return;
+      const order = orderAdminCache.find(function(item) { return item.id === orderId; });
+      if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
+      if (order.status !== "confirmed") return showToast("Pesanan harus dikonfirmasi sebelum ditandai siap.");
+      const readyLabel = order.fulfillment_method === "delivery" ? "Siap Diantar" : "Siap Diambil";
+      if (!window.confirm("Tandai pesanan " + order.order_number + " sebagai " + readyLabel + "?")) return;
+      const button = document.getElementById("ready-order-" + orderId);
+      orderStatusSaving[orderId] = true;
+      if (button) { button.disabled = true; button.textContent = "Memperbarui..."; }
+      const note = appendOrderProcessNote(order.admin_note, readyLabel);
+      const r = await cloud.from("customer_orders").update({status:"ready",admin_note:note,updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","confirmed");
+      if (r.error) {
+        delete orderStatusSaving[orderId];
+        if (button) { button.disabled = false; button.textContent = readyLabel; }
+        return showToast("Gagal memperbarui status pesanan: " + r.error.message);
+      }
+      order.status = "ready"; order.admin_note = note; order.updated_at = new Date().toISOString();
+      delete orderStatusSaving[orderId];
+      showToast("Pesanan ditandai " + readyLabel + ".");
+      await loadOrdersAdmin();
+    }
     async function setOrderFinalStatus(orderId, nextStatus) {
       if (orderStatusSaving[orderId]) return;
       if (!["completed","cancelled"].includes(nextStatus)) return;
       const order = orderAdminCache.find(function(item) { return item.id === orderId; });
       if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
       if (["completed","cancelled"].includes(order.status)) return showToast("Pesanan ini sudah berstatus " + statusLabel(order.status) + ".");
+      if (nextStatus === "completed" && order.status !== "ready") return showToast("Tandai pesanan siap diambil atau siap diantar terlebih dahulu.");
       const isCancel = nextStatus === "cancelled";
       const confirmation = isCancel
         ? "Batalkan pesanan " + order.order_number + "? Status pesanan akan berubah menjadi Dibatalkan."
-        : "Tandai pesanan " + order.order_number + " sebagai Selesai?";
+        : "Konfirmasi bahwa pesanan " + order.order_number + " sudah diterima pelanggan dan tandai Selesai?";
       if (!window.confirm(confirmation)) return;
       const button = document.getElementById((isCancel ? "cancel-order-" : "finish-order-") + orderId);
       orderStatusSaving[orderId] = true;
