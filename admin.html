@@ -1712,9 +1712,16 @@
       if (!host || !cloudReady) return;
       host.innerHTML = '<p style="margin:0;color:var(--text-muted);">Memuat bukti pembayaran...</p>';
       try {
-        const result = await cloud.from("payment_submissions").select("*").order("created_at",{ascending:false}).limit(100);
+        const [result, completedResult] = await Promise.all([
+          cloud.from("payment_submissions").select("*").order("created_at",{ascending:false}).limit(1000),
+          cloud.from("customer_orders").select("order_number,customer_phone").eq("status","completed")
+        ]);
         if (result.error) { host.innerHTML = '<p style="color:#B42318;margin:0;">Gagal memuat bukti pembayaran: '+escapeHtml(result.error.message)+'</p>'; return; }
-        paymentSubmissionCache = (result.data || []).sort((a,b) => {
+        if (completedResult.error) { host.innerHTML = '<p style="color:#B42318;margin:0;">Gagal memeriksa arsip transaksi selesai: '+escapeHtml(completedResult.error.message)+'</p>'; return; }
+        const completedKeys = new Set((completedResult.data || []).map(order => String(order.order_number || "")+"|"+String(order.customer_phone || "")));
+        paymentSubmissionCache = (result.data || []).filter(item =>
+          !(item.status === "approved" && completedKeys.has(String(item.order_number || "")+"|"+String(item.customer_phone || "")))
+        ).sort((a,b) => {
           if (a.status === "pending" && b.status !== "pending") return -1;
           if (b.status === "pending" && a.status !== "pending") return 1;
           return new Date(b.created_at) - new Date(a.created_at);
