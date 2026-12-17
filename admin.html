@@ -1731,7 +1731,7 @@
           const providerLabel = item.payment_provider || methodLabel;
           const statusLabel = ({pending:"Menunggu verifikasi",approved:"Disetujui",rejected:"Ditolak"})[item.status] || item.status;
           const action = item.status === "pending"
-            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn-primary-maroon" type="button" onclick="approvePaymentSubmission(&quot;'+item.id+'&quot;)">Setujui Pembayaran</button><button class="admin-danger-btn" type="button" onclick="rejectPaymentSubmission(&quot;'+item.id+'&quot;)">Tolak Bukti</button></div>'
+            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn-primary-maroon" type="button" onclick="window.approvePaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Setujui Pembayaran</button><button class="admin-danger-btn" type="button" onclick="window.rejectPaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Tolak Bukti</button></div>'
             : '<p style="font-size:12px;font-weight:800;margin:10px 0 0;">Status pemeriksaan: '+escapeHtml(statusLabel)+'</p>';
           const matchingOrder = orderAdminCache.find(order => order.order_number === item.order_number && order.customer_phone === item.customer_phone);
           const expectedAmount = matchingOrder ? orderMoney(matchingOrder.total_amount == null ? matchingOrder.subtotal : matchingOrder.total_amount) : "Pesanan tidak ditemukan / nomor tidak cocok";
@@ -1745,6 +1745,7 @@
     }
 
     window.approvePaymentSubmission = async function(id) {
+      try {
       const item=paymentSubmissionCache.find(row=>String(row.id)===String(id));
       if(!item){showToast("Data bukti pembayaran tidak ditemukan. Muat ulang daftar pembayaran.");return;}
       if(item.status!=="pending"){showToast("Bukti pembayaran ini sudah diproses atau tidak lagi menunggu persetujuan.");return;}
@@ -1785,6 +1786,10 @@
         showToast("Pembayaran disetujui, tetapi nomor WhatsApp pelanggan tidak valid.");
       }
       if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
+      } catch (error) {
+        console.error("Kesalahan saat menyetujui pembayaran:",error);
+        showToast("Persetujuan gagal: "+(error && error.message ? error.message : "Kesalahan tidak diketahui. Periksa koneksi dan muat ulang."));
+      }
     };
     async function rejectPaymentSubmission(id) {
       const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
