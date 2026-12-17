@@ -1537,11 +1537,16 @@
             <div id="payment-review-list" style="margin-top:12px;">Memuat bukti pembayaran...</div>
           </div>
           <div class="admin-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
-              <div><h2 class="card-heading">📁 Arsip Transaksi Selesai &amp; Disetujui</h2><p style="font-size:13px;color:var(--text-muted);margin:0;">Arsip otomatis hanya menampilkan pembayaran berstatus disetujui dan pesanan berstatus selesai. Data bersifat hanya-baca.</p></div>
-              <button type="button" class="btn-secondary-soft" onclick="loadPaymentArchiveAdmin()">Muat Ulang Arsip</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div><h2 class="card-heading">📁 Arsip Transaksi Selesai &amp; Disetujui</h2><p style="font-size:13px;color:var(--text-muted);margin:0;">Pembayaran disetujui dan pesanan selesai. Arsip hanya-baca.</p></div>
+              <button type="button" id="payment-archive-toggle" class="btn-primary-maroon" onclick="togglePaymentArchiveAdmin()">Buka Arsip</button>
             </div>
-            <div id="payment-archive-list" style="margin-top:12px;">Memuat arsip transaksi...</div>
+            <div id="payment-archive-content" hidden>
+              <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+                <button type="button" class="btn-secondary-soft" onclick="loadPaymentArchiveAdmin()">Muat Ulang Arsip</button>
+              </div>
+              <div id="payment-archive-list" style="margin-top:12px;">Memuat arsip transaksi...</div>
+            </div>
           </div>
           <div class="admin-card">
             <h2 class="card-heading">QRIS Dapur Kita</h2>
@@ -1641,6 +1646,15 @@
       else console.error("Gagal memuat data pesanan untuk pencocokan pembayaran:", orders.error);
       await loadPaymentSubmissionsAdmin();
       await loadPaymentArchiveAdmin();
+    }
+    function togglePaymentArchiveAdmin() {
+      const content = document.getElementById("payment-archive-content");
+      const button = document.getElementById("payment-archive-toggle");
+      if (!content || !button) return;
+      const opening = content.hidden;
+      content.hidden = !opening;
+      button.textContent = opening ? "Tutup Arsip" : "Buka Arsip";
+      if (opening) loadPaymentArchiveAdmin();
     }
     async function loadPaymentArchiveAdmin() {
       const host = document.getElementById("payment-archive-list");
