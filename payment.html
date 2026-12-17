@@ -135,7 +135,8 @@ async function submitPaymentProof(){
   const upload=await db.storage.from("payment-proofs").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
   if(upload.error)throw upload.error;
   const method=selectedMethod==="qris"?"qris":selectedMethod.startsWith("ewallet:")?"ewallet":"bank";
-  const insert=await db.from("payment_submissions").insert({order_number:orderNumber,customer_phone:phone,payment_method:method,proof_path:path});
+  const provider=selectedMethod==="qris"?"QRIS":selectedMethod.split(":")[1]||"";
+  const insert=await db.from("payment_submissions").insert({order_number:orderNumber,customer_phone:phone,payment_method:method,payment_provider:provider,proof_path:path});
   if(insert.error)throw insert.error;
   showMessage("Bukti berhasil dikirim. Status pembayaran: Menunggu verifikasi admin.",false);
   button.textContent="Bukti Terkirim";document.getElementById("proof-file").disabled=true;document.getElementById("customer-phone").disabled=true;
