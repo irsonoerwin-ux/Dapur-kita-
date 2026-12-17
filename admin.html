@@ -1731,7 +1731,7 @@
           const providerLabel = item.payment_provider || methodLabel;
           const statusLabel = ({pending:"Menunggu verifikasi",approved:"Disetujui",rejected:"Ditolak"})[item.status] || item.status;
           const action = item.status === "pending"
-            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn-primary-maroon" type="button" onclick="window.approvePaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Setujui Pembayaran</button><button class="admin-danger-btn" type="button" onclick="window.rejectPaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Tolak Bukti</button></div>'
+            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn-primary-maroon" type="button" onclick="window.approvePaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Pembayaran Diterima</button><button class="admin-danger-btn" type="button" onclick="window.rejectPaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Tolak Bukti</button></div>'
             : '<p style="font-size:12px;font-weight:800;margin:10px 0 0;">Status pemeriksaan: '+escapeHtml(statusLabel)+'</p>';
           const matchingOrder = orderAdminCache.find(order => order.order_number === item.order_number && order.customer_phone === item.customer_phone);
           const expectedAmount = matchingOrder ? orderMoney(matchingOrder.total_amount == null ? matchingOrder.subtotal : matchingOrder.total_amount) : "Pesanan tidak ditemukan / nomor tidak cocok";
