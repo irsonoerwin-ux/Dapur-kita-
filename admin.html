@@ -1756,7 +1756,7 @@
       if(found.error||!found.data){closeWaWindow();return showToast("Pesanan tidak cocok dengan nomor dan WhatsApp. Periksa sebelum verifikasi.");}
       const order=found.data;
       const nextStatus=["new","waiting_customer"].includes(order.status)?"confirmed":order.status;
-      const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,updated_at:new Date().toISOString()}).eq("id",order.id);
+      const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,admin_note:appendOrderProcessNote(order.admin_note,"Pembayaran disetujui · status pembayaran lunas"),updated_at:new Date().toISOString()}).eq("id",order.id);
       if(update.error){closeWaWindow();return showToast("Gagal memperbarui pesanan: "+update.error.message);}
       const reviewed=await cloud.from("payment_submissions").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id);
       if(reviewed.error){closeWaWindow();return showToast("Pesanan ditandai lunas, tetapi status bukti gagal diperbarui: "+reviewed.error.message);}
@@ -1796,7 +1796,7 @@
       const note=window.prompt("Alasan penolakan (opsional):","Bukti pembayaran belum jelas atau nominal tidak sesuai.")||"";
       const reviewed=await cloud.from("payment_submissions").update({status:"rejected",admin_note:note,reviewed_at:new Date().toISOString()}).eq("id",id);
       if(reviewed.error)return showToast("Gagal menolak bukti: "+reviewed.error.message);
-      const orderUpdate=await cloud.from("customer_orders").update({payment_status:"rejected",updated_at:new Date().toISOString()}).eq("order_number",item.order_number).eq("customer_phone",item.customer_phone);
+      const order=orderAdminCache.find(function(x){return x.order_number===item.order_number && x.customer_phone===item.customer_phone;}); const orderUpdate=await cloud.from("customer_orders").update({payment_status:"rejected",admin_note:appendOrderProcessNote(order && order.admin_note,"Bukti pembayaran ditolak"),updated_at:new Date().toISOString()}).eq("order_number",item.order_number).eq("customer_phone",item.customer_phone);
       if(orderUpdate.error)return showToast("Bukti ditolak, tetapi status pesanan gagal diperbarui: "+orderUpdate.error.message);
       showToast("Bukti pembayaran ditolak.");if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
     }
