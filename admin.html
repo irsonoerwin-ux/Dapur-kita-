@@ -1801,6 +1801,40 @@
       showToast("Bukti pembayaran ditolak.");if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
     }
 
+    function appendOrderProcessNote(existing, label) {
+      const timestamp = new Date().toLocaleString("id-ID", {dateStyle:"medium",timeStyle:"short"});
+      const entry = "[" + timestamp + "] " + label;
+      return String(existing || "").trim() ? String(existing).trim() + String.fromCharCode(10) + entry : entry;
+    }
+    function renderOrderProcessTimeline(order) {
+      const steps = [
+        {key:"received",label:"Pesanan diterima"},
+        {key:"waiting_customer",label:"Total tagihan dikirim · menunggu pelanggan"},
+        {key:"confirmed",label:"Pesanan dikonfirmasi"},
+        {key:"preparing",label:"Sedang diproses"},
+        {key:"ready",label:order.fulfillment_method === "delivery" ? "Siap dikirim" : "Siap diambil"},
+        {key:"completed",label:"Pesanan selesai"}
+      ];
+      const rank = {new:0,waiting_customer:1,confirmed:2,preparing:3,ready:4,completed:5,cancelled:5};
+      const current = rank[order.status] == null ? 0 : rank[order.status];
+      const entries = String(order.admin_note || "").split(String.fromCharCode(10)).filter(Boolean);
+      const cancelled = order.status === "cancelled";
+      const paymentLabel = ({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi admin",paid:"Lunas",rejected:"Bukti pembayaran ditolak"})[order.payment_status] || order.payment_status || "Belum dibayar";
+      const rows = steps.map(function(step,index) {
+        const done = index === 0 || (!cancelled && index <= current);
+        const active = !cancelled && index === current;
+        const related = entries.filter(function(entry) {
+          const text = entry.toLowerCase();
+          return (step.key === "waiting_customer" && /menunggu persetujuan|tagihan dikirim/.test(text)) ||
+            (step.key === "confirmed" && /dikonfirmasi/.test(text)) ||
+            (step.key === "preparing" && /sedang diproses/.test(text)) ||
+            (step.key === "ready" && /siap diambil|siap dikirim/.test(text)) ||
+            (step.key === "completed" && /selesai/.test(text));
+        });
+        return '<div style="display:flex;gap:9px;align-items:flex-start;padding:5px 0;"><span style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;background:'+(done?'#E5F3EA':'#F1F1F1')+';color:'+(done?'#237344':'#777')+';">'+(done?'✓':String(index+1))+'</span><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:'+(active?'800':'600')+';color:'+(active?'var(--accent-maroon)':'var(--text-main)')+';">'+step.label+(active?' · POSISI SEKARANG':'')+'</div>'+(related.length?'<div style="font-size:11px;color:var(--text-muted);">'+escapeHtml(related[related.length-1])+'</div>':'')+'</div></div>';
+      }).join("");
+      return '<section style="margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);"><b style="font-size:13px;">Tahapan proses pesanan</b><div style="margin-top:8px;">'+rows+(cancelled?'<p style="font-size:12px;color:#B42318;font-weight:700;margin:8px 0 0;">Pesanan dibatalkan.</p>':'')+'</div><p style="font-size:12px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--border);">Pembayaran: <b>'+escapeHtml(paymentLabel)+'</b></p>'+(entries.length?'<details style="margin-top:8px;"><summary style="font-size:12px;cursor:pointer;font-weight:700;">Lihat catatan perubahan status ('+entries.length+')</summary><div style="white-space:pre-wrap;font-size:11px;line-height:1.6;margin-top:6px;">'+escapeHtml(entries.join(String.fromCharCode(10)))+'</div></details>':'<p style="font-size:11px;color:var(--text-muted);margin:7px 0 0;">Catatan waktu perubahan status akan tercatat mulai pembaruan berikutnya.</p>')+'</section>';
+    }
     function orderMoney(v) { return formatRupiah(Number(v || 0)); }
     async function loadOrdersAdmin() {
       const host = document.getElementById("orders-admin-list");
@@ -1822,7 +1856,7 @@
         else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
         else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
         else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
-        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + (o.admin_note ? "<div style=\"margin:10px 0;padding:10px 12px;border-left:3px solid var(--accent-maroon);background:var(--surface-warm);border-radius:8px;\"><b>Riwayat proses admin</b><p style=\"white-space:pre-wrap;margin:6px 0 0;font-size:12px;line-height:1.6;\">" + escapeHtml(o.admin_note) + "</p></div>" : "") + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
+        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + renderOrderProcessTimeline(o) + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
       }).join("");
       } catch (error) {
         console.error("Kesalahan loadOrdersAdmin:", error);
@@ -1834,7 +1868,7 @@
       const feeEl = document.getElementById("fee-" + orderId); const fee = o.fulfillment_method === "delivery" ? Number(feeEl && feeEl.value) : 0;
       if (o.fulfillment_method === "delivery" && (!feeEl || feeEl.value === "" || !Number.isFinite(fee) || fee < 0)) { showToast("Masukkan biaya antar yang valid."); return; }
       const total = Number(o.subtotal) + fee;
-      const upd = await cloud.from("customer_orders").update({delivery_fee:fee,total_amount:total,status:"waiting_customer",updated_at:new Date().toISOString()}).eq("id",orderId);
+      const upd = await cloud.from("customer_orders").update({delivery_fee:fee,total_amount:total,status:"waiting_customer",admin_note:appendOrderProcessNote(o.admin_note,"Tagihan dikirim kepada pelanggan · menunggu persetujuan"),updated_at:new Date().toISOString()}).eq("id",orderId);
       if (upd.error) { showToast("Gagal menyimpan tagihan: " + upd.error.message); return; }
       const paymentUrl = new URL("payment.html", window.location.href);
       paymentUrl.searchParams.set("order", o.order_number);
@@ -1846,7 +1880,7 @@
       window.open("https://wa.me/" + customerWa + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
       showToast("Tagihan dikirim. Menunggu persetujuan pelanggan."); await loadOrdersAdmin();
     }
-    async function approveCustomerOrder(orderId) { const r = await cloud.from("customer_orders").update({status:"confirmed",updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
+    async function approveCustomerOrder(orderId) { const order=orderAdminCache.find(function(x){return x.id===orderId;}); if(!order)return showToast("Pesanan tidak ditemukan."); const r = await cloud.from("customer_orders").update({status:"confirmed",admin_note:appendOrderProcessNote(order.admin_note,"Pelanggan menyetujui · pesanan dikonfirmasi"),updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","waiting_customer"); if(r.error) return showToast("Gagal: " + r.error.message); showToast("Pesanan dikonfirmasi."); await loadOrdersAdmin(); }
     const orderStatusSaving = Object.create(null);
     function statusLabel(status) {
       return ({confirmed:"Dikonfirmasi",preparing:"Sedang Diproses",ready:"Siap Diambil / Dikirim",completed:"Selesai",cancelled:"Dibatalkan"})[status] || status;
@@ -1880,7 +1914,7 @@
       const timestamp = new Date().toLocaleString("id-ID", {dateStyle:"medium",timeStyle:"short"});
       const historyEntry = "[" + timestamp + "] " + statusLabel(nextStatus);
       const previousHistory = String(order.admin_note || "").trim();
-      const nextHistory = previousHistory ? previousHistory + String.fromCharCode(10) + historyEntry : historyEntry;
+      const nextHistory = appendOrderProcessNote(previousHistory,statusLabel(nextStatus));
       const r = await cloud.from("customer_orders")
         .update({status:nextStatus,admin_note:nextHistory,updated_at:new Date().toISOString()})
         .eq("id",orderId);
