@@ -1746,14 +1746,35 @@
 
     async function approvePaymentSubmission(id) {
       const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
-      const found=await cloud.from("customer_orders").select("id,status").eq("order_number",item.order_number).eq("customer_phone",item.customer_phone).maybeSingle();
+      const found=await cloud.from("customer_orders").select("*").eq("order_number",item.order_number).eq("customer_phone",item.customer_phone).maybeSingle();
       if(found.error||!found.data)return showToast("Pesanan tidak cocok dengan nomor dan WhatsApp. Periksa sebelum verifikasi.");
-      const nextStatus=["new","waiting_customer"].includes(found.data.status)?"confirmed":found.data.status;
-      const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,updated_at:new Date().toISOString()}).eq("id",found.data.id);
+      const order=found.data;
+      const nextStatus=["new","waiting_customer"].includes(order.status)?"confirmed":order.status;
+      const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,updated_at:new Date().toISOString()}).eq("id",order.id);
       if(update.error)return showToast("Gagal memperbarui pesanan: "+update.error.message);
       const reviewed=await cloud.from("payment_submissions").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id);
       if(reviewed.error)return showToast("Pesanan ditandai lunas, tetapi status bukti gagal diperbarui: "+reviewed.error.message);
-      showToast("Pembayaran diverifikasi dan pesanan dikonfirmasi.");if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
+      let customerWa=String(item.customer_phone || order.customer_phone || "").replace(/[^0-9]/g,"");
+      if(customerWa.startsWith("0"))customerWa="62"+customerWa.slice(1);
+      else if(customerWa.startsWith("8"))customerWa="62"+customerWa;
+      const total=order.total_amount==null?order.subtotal:order.total_amount;
+      const message=[
+        "*PEMBAYARAN BERHASIL DIVERIFIKASI — DAPUR KITA*",
+        "Halo "+(order.customer_name || "Pelanggan")+",",
+        "Pembayaran untuk pesanan Anda telah kami terima dan verifikasi.",
+        "Nomor pesanan: "+order.order_number,
+        "Total pembayaran: "+orderMoney(total),
+        "Status pembayaran: LUNAS",
+        "Terima kasih telah melakukan pembayaran. Pesanan Anda akan kami proses."
+      ].join(String.fromCharCode(10));
+      if(customerWa.length>=9) {
+        const waUrl="https://wa.me/"+customerWa+"?text="+encodeURIComponent(message);
+        window.open(waUrl,"_blank","noopener,noreferrer");
+        showToast("Pembayaran disetujui. Pesan konfirmasi WhatsApp siap dikirim.");
+      } else {
+        showToast("Pembayaran disetujui, tetapi nomor WhatsApp pelanggan tidak valid.");
+      }
+      if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
     }
     async function rejectPaymentSubmission(id) {
       const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
