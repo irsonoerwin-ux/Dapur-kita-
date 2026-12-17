@@ -1894,9 +1894,10 @@
 
         await loadPaymentSubmissionsAdmin();
         if (!orderAdminCache.length) {
-          host.innerHTML = orderRows.some(order => order.status === "completed")
-            ? '<p>Belum ada pesanan aktif. Pesanan yang sudah selesai dan pembayarannya disetujui tersimpan di Arsip Pembayaran.</p>'
-            : 'Belum ada pesanan masuk.';
+          const archivedCount = orderRows.length - orderAdminCache.length;
+          host.innerHTML = archivedCount > 0
+            ? '<p>Belum ada pesanan aktif. Pesanan selesai dengan pembayaran disetujui tersimpan di Arsip Pembayaran.</p>'
+            : '<p>Tidak ada pesanan aktif. Data pesanan selesai yang belum memenuhi syarat arsip tetap tersimpan.</p>';
           return;
         }
         host.innerHTML = orderAdminCache.map(function(o) {
