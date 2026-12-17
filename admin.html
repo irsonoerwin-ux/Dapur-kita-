@@ -1712,7 +1712,7 @@
         if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
         else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
         else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
-        else action = '<div class="order-status-editor" style="display:grid;gap:8px;margin-top:12px;"><label>Status proses<select class="form-control" id="status-' + o.id + '"><option value="confirmed" ' + (o.status === "confirmed" ? "selected" : "") + '>Dikonfirmasi</option><option value="preparing" ' + (o.status === "preparing" ? "selected" : "") + '>Sedang Diproses</option><option value="ready" ' + (o.status === "ready" ? "selected" : "") + '>Siap Diambil / Dikirim</option><option value="completed" ' + (o.status === "completed" ? "selected" : "") + '>Selesai</option><option value="cancelled" ' + (o.status === "cancelled" ? "selected" : "") + '>Dibatalkan</option></select></label><label>Catatan proses untuk pelanggan (opsional)<textarea class="form-control" id="process-note-' + o.id + '" rows="2" placeholder="Contoh: Pesanan siap diambil di kasir."></textarea></label><button type="button" class="btn-secondary-soft" id="send-status-' + o.id + '" onclick="saveOrderStatus(\'' + o.id + '\')">Kirim</button></div>';
+        else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
         return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + (o.admin_note ? "<div style=\"margin:10px 0;padding:10px 12px;border-left:3px solid var(--accent-maroon);background:var(--surface-warm);border-radius:8px;\"><b>Riwayat proses admin</b><p style=\"white-space:pre-wrap;margin:6px 0 0;font-size:12px;line-height:1.6;\">" + escapeHtml(o.admin_note) + "</p></div>" : "") + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
       }).join("");
       } catch (error) {
@@ -1754,51 +1754,38 @@
       };
       return ["*DAPUR KITA — " + statusLabel(status).toUpperCase() + "*", hello, messages[status] || "Status pesanan Anda diperbarui menjadi " + statusLabel(status) + ".", ref, note ? "Catatan dari admin: " + note : "", "Terima kasih telah memesan di Dapur Kita."].filter(Boolean).join(String.fromCharCode(10));
     }
-    async function saveOrderStatus(orderId) {
+    async function setOrderFinalStatus(orderId, nextStatus) {
       if (orderStatusSaving[orderId]) return;
-      const el = document.getElementById("status-" + orderId);
-      const button = document.getElementById("send-status-" + orderId);
-      const noteEl = document.getElementById("process-note-" + orderId);
-      if (!el || !button) return;
+      if (!["completed","cancelled"].includes(nextStatus)) return;
       const order = orderAdminCache.find(function(item) { return item.id === orderId; });
       if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
-      const nextStatus = el.value;
-      const note = (noteEl && noteEl.value || "").trim();
-      if (nextStatus === order.status && !note) return showToast("Pilih status baru atau isi catatan proses terlebih dahulu.");
-
+      if (["completed","cancelled"].includes(order.status)) return showToast("Pesanan ini sudah berstatus " + statusLabel(order.status) + ".");
+      const isCancel = nextStatus === "cancelled";
+      const confirmation = isCancel
+        ? "Batalkan pesanan " + order.order_number + "? Status pesanan akan berubah menjadi Dibatalkan."
+        : "Tandai pesanan " + order.order_number + " sebagai Selesai?";
+      if (!window.confirm(confirmation)) return;
+      const button = document.getElementById((isCancel ? "cancel-order-" : "finish-order-") + orderId);
       orderStatusSaving[orderId] = true;
-      button.disabled = true;
-      button.textContent = "Mengirim...";
-      let waWindow = window.open("about:blank", "_blank");
+      if (button) { button.disabled = true; button.textContent = isCancel ? "Membatalkan..." : "Menyelesaikan..."; }
       const timestamp = new Date().toLocaleString("id-ID", {dateStyle:"medium",timeStyle:"short"});
-      const historyEntry = "[" + timestamp + "] " + statusLabel(nextStatus) + (note ? " — " + note : "");
+      const historyEntry = "[" + timestamp + "] " + statusLabel(nextStatus);
       const previousHistory = String(order.admin_note || "").trim();
       const nextHistory = previousHistory ? previousHistory + String.fromCharCode(10) + historyEntry : historyEntry;
       const r = await cloud.from("customer_orders")
         .update({status:nextStatus,admin_note:nextHistory,updated_at:new Date().toISOString()})
         .eq("id",orderId);
       if (r.error) {
-        if (waWindow) waWindow.close();
-        button.disabled = false;
-        button.textContent = "Kirim";
         delete orderStatusSaving[orderId];
-        showToast("Gagal menyimpan status: " + r.error.message);
+        if (button) { button.disabled = false; button.textContent = isCancel ? "Batal" : "Selesai"; }
+        showToast("Gagal memperbarui status pesanan: " + r.error.message);
         return;
       }
-
-      // Perbarui cache lokal lebih dahulu supaya kartu langsung berubah tanpa menunggu event realtime.
       order.status = nextStatus;
       order.admin_note = nextHistory;
       order.updated_at = new Date().toISOString();
-      const customerWa = String(order.customer_phone || "").replace(/[^0-9]/g, "").replace(/^0/, "62");
-      if (customerWa.length >= 10 && waWindow) {
-        waWindow.location.href = "https://wa.me/" + customerWa + "?text=" + encodeURIComponent(statusWhatsAppMessage(order,nextStatus,note));
-        showToast("Status tersimpan. Periksa pesan WhatsApp lalu tekan Kirim.");
-      } else {
-        if (waWindow) waWindow.close();
-        showToast("Status tersimpan, tetapi WhatsApp gagal dibuka. Periksa izin pop-up dan nomor pelanggan.");
-      }
       delete orderStatusSaving[orderId];
+      showToast("Status pesanan berhasil diubah menjadi " + statusLabel(nextStatus) + ".");
       await loadOrdersAdmin();
     }
     async function deleteCustomerOrder(orderId) {
