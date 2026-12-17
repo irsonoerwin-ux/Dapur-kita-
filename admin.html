@@ -1746,14 +1746,17 @@
 
     async function approvePaymentSubmission(id) {
       const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
+      // Buka tab saat masih berada dalam konteks klik pengguna agar tidak diblokir browser.
+      const waWindow=window.open("about:blank","_blank");
+      const closeWaWindow=()=>{if(waWindow&&!waWindow.closed)waWindow.close();};
       const found=await cloud.from("customer_orders").select("*").eq("order_number",item.order_number).eq("customer_phone",item.customer_phone).maybeSingle();
-      if(found.error||!found.data)return showToast("Pesanan tidak cocok dengan nomor dan WhatsApp. Periksa sebelum verifikasi.");
+      if(found.error||!found.data){closeWaWindow();return showToast("Pesanan tidak cocok dengan nomor dan WhatsApp. Periksa sebelum verifikasi.");}
       const order=found.data;
       const nextStatus=["new","waiting_customer"].includes(order.status)?"confirmed":order.status;
       const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,updated_at:new Date().toISOString()}).eq("id",order.id);
-      if(update.error)return showToast("Gagal memperbarui pesanan: "+update.error.message);
+      if(update.error){closeWaWindow();return showToast("Gagal memperbarui pesanan: "+update.error.message);}
       const reviewed=await cloud.from("payment_submissions").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id);
-      if(reviewed.error)return showToast("Pesanan ditandai lunas, tetapi status bukti gagal diperbarui: "+reviewed.error.message);
+      if(reviewed.error){closeWaWindow();return showToast("Pesanan ditandai lunas, tetapi status bukti gagal diperbarui: "+reviewed.error.message);}
       let customerWa=String(item.customer_phone || order.customer_phone || "").replace(/[^0-9]/g,"");
       if(customerWa.startsWith("0"))customerWa="62"+customerWa.slice(1);
       else if(customerWa.startsWith("8"))customerWa="62"+customerWa;
@@ -1768,10 +1771,15 @@
         "Terima kasih telah melakukan pembayaran. Pesanan Anda akan kami proses."
       ].join(String.fromCharCode(10));
       if(customerWa.length>=9) {
-        const waUrl="https://wa.me/"+customerWa+"?text="+encodeURIComponent(message);
-        window.open(waUrl,"_blank","noopener,noreferrer");
-        showToast("Pembayaran disetujui. Pesan konfirmasi WhatsApp siap dikirim.");
+        if(waWindow&&!waWindow.closed) {
+          waWindow.opener=null;
+          waWindow.location.href="https://wa.me/"+customerWa+"?text="+encodeURIComponent(message);
+          showToast("Pembayaran disetujui. WhatsApp dibuka dengan pesan konfirmasi; tekan Kirim di WhatsApp.");
+        } else {
+          showToast("Pembayaran disetujui, tetapi popup WhatsApp diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.");
+        }
       } else {
+        closeWaWindow();
         showToast("Pembayaran disetujui, tetapi nomor WhatsApp pelanggan tidak valid.");
       }
       if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
