@@ -1710,6 +1710,19 @@
     async function loadPaymentSubmissionsAdmin() {
       const host = document.getElementById("payment-review-list");
       if (!host || !cloudReady) return;
+      // Delegasi klik dipasang langsung pada kontainer; tidak bergantung pada inline onclick
+      // yang dapat diabaikan oleh kebijakan keamanan browser/CSP.
+      if (host.dataset.paymentDeleteHandler !== "ready") {
+        host.addEventListener("click", function(event) {
+          const button = event.target.closest("[data-delete-payment-id]");
+          if (!button || !host.contains(button)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const id = button.getAttribute("data-delete-payment-id");
+          if (id) window.deletePaymentSubmission(id);
+        });
+        host.dataset.paymentDeleteHandler = "ready";
+      }
       host.innerHTML = '<p style="margin:0;color:var(--text-muted);">Memuat bukti pembayaran...</p>';
       try {
         const [result, completedResult] = await Promise.all([
@@ -1742,7 +1755,7 @@
             : '<p style="font-size:12px;font-weight:800;margin:10px 0 0;">Status pemeriksaan: '+escapeHtml(statusLabel)+'</p>';
           const matchingOrder = orderAdminCache.find(order => order.order_number === item.order_number && order.customer_phone === item.customer_phone);
           const expectedAmount = matchingOrder ? orderMoney(matchingOrder.total_amount == null ? matchingOrder.subtotal : matchingOrder.total_amount) : "Pesanan tidak ditemukan / nomor tidak cocok";
-          return '<article class="admin-item-row" style="display:block;margin:10px 0;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(item.order_number)+'</strong><span class="chip-pill">'+escapeHtml(statusLabel)+'</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">Metode: <b>'+escapeHtml(methodLabel)+' · '+escapeHtml(providerLabel)+'</b><br>WhatsApp: '+escapeHtml(item.customer_phone)+'<br>Dikirim: '+new Date(item.created_at).toLocaleString("id-ID")+'<br>Tagihan pesanan: <b>'+escapeHtml(expectedAmount)+'</b></p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(proofUrl)+'" alt="Bukti pembayaran" style="display:block;width:220px;max-width:100%;max-height:260px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:12px;padding:6px;" /></a>':'<p style="color:#B42318;font-size:12px;">Berkas bukti tidak dapat dibuka: '+escapeHtml(signed.error && signed.error.message || "URL privat tidak tersedia")+'</p>')+action+'<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="admin-danger-btn" id="delete-payment-'+escapeHtml(item.id)+'" type="button" onclick="window.deletePaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Hapus Bukti</button></div></article>';
+          return '<article class="admin-item-row" style="display:block;margin:10px 0;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(item.order_number)+'</strong><span class="chip-pill">'+escapeHtml(statusLabel)+'</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">Metode: <b>'+escapeHtml(methodLabel)+' · '+escapeHtml(providerLabel)+'</b><br>WhatsApp: '+escapeHtml(item.customer_phone)+'<br>Dikirim: '+new Date(item.created_at).toLocaleString("id-ID")+'<br>Tagihan pesanan: <b>'+escapeHtml(expectedAmount)+'</b></p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(proofUrl)+'" alt="Bukti pembayaran" style="display:block;width:220px;max-width:100%;max-height:260px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:12px;padding:6px;" /></a>':'<p style="color:#B42318;font-size:12px;">Berkas bukti tidak dapat dibuka: '+escapeHtml(signed.error && signed.error.message || "URL privat tidak tersedia")+'</p>')+action+'<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="admin-danger-btn" id="delete-payment-'+escapeHtml(item.id)+'" data-delete-payment-id="'+escapeHtml(item.id)+'" type="button">Hapus Bukti</button></div></article>';
         }));
         host.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+paymentSubmissionCache.length+' bukti tersimpan</strong><span class="chip-pill">'+pendingCount+' menunggu verifikasi</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 10px;">Bukti menunggu verifikasi ditampilkan paling atas. Cocokkan nomor pesanan, nomor WhatsApp, dan nominal sebelum menyetujui.</p>'+cards.join("");
       } catch (error) {
