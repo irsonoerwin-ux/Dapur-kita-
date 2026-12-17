@@ -633,6 +633,7 @@
           <button type="button" class="side-nav-btn" data-tab="katering" onclick="switchTab('katering')">🍱 Paket Katering</button>
           <button type="button" class="side-nav-btn" data-tab="konten" onclick="switchTab('konten')">⭐ Testimoni &amp; Galeri</button>
           <button type="button" class="side-nav-btn" data-tab="orders" onclick="switchTab('orders')">🧾 Manajemen Pesanan</button>
+          <button type="button" class="side-nav-btn" data-tab="payments" onclick="switchTab('payments')">💳 Pembayaran</button>
           <button type="button" class="side-nav-btn" data-tab="backup" onclick="switchTab('backup')">💾 Publikasi &amp; Cadangan</button>
         </nav>
       </div>
@@ -692,6 +693,22 @@
         disc100: 0,
         dpPercent: 50,
         minLeadDays: 2
+      },
+      paymentSettings: {
+        qris: { enabled: false, imageUrl: "", accountName: "Dapur Kita" },
+        ewallets: [
+          { id: "gopay", label: "GoPay", number: "", accountName: "", enabled: false },
+          { id: "dana", label: "DANA", number: "", accountName: "", enabled: false },
+          { id: "ovo", label: "OVO", number: "", accountName: "", enabled: false },
+          { id: "shopeepay", label: "ShopeePay", number: "", accountName: "", enabled: false }
+        ],
+        banks: [
+          { id: "bca", label: "BCA", number: "", accountName: "", enabled: false },
+          { id: "bri", label: "BRI", number: "", accountName: "", enabled: false },
+          { id: "mandiri", label: "Mandiri", number: "", accountName: "", enabled: false },
+          { id: "bni", label: "BNI", number: "", accountName: "", enabled: false }
+        ],
+        instructions: "Selesaikan pembayaran sesuai nominal tagihan, lalu unggah bukti pembayaran."
       },
       hero: {
         kicker: "Selamat Datang di",
@@ -803,6 +820,16 @@
       merged.theme = Object.assign({}, DEFAULT_STATE.theme, (raw && raw.theme) || {});
       merged.about = Object.assign({}, DEFAULT_STATE.about, (raw && raw.about) || {});
       merged.cateringConfig = Object.assign({}, DEFAULT_STATE.cateringConfig, (raw && raw.cateringConfig) || {});
+      const rawPayments = (raw && raw.paymentSettings) || {};
+      merged.paymentSettings = Object.assign({}, DEFAULT_STATE.paymentSettings, rawPayments);
+      merged.paymentSettings.qris = Object.assign({}, DEFAULT_STATE.paymentSettings.qris, rawPayments.qris || {});
+      merged.paymentSettings.ewallets = Array.isArray(rawPayments.ewallets)
+        ? rawPayments.ewallets.map((item, index) => Object.assign({}, DEFAULT_STATE.paymentSettings.ewallets[index] || {}, item))
+        : DEFAULT_STATE.paymentSettings.ewallets.map(item => Object.assign({}, item));
+      merged.paymentSettings.banks = Array.isArray(rawPayments.banks)
+        ? rawPayments.banks.map((item, index) => Object.assign({}, DEFAULT_STATE.paymentSettings.banks[index] || {}, item))
+        : DEFAULT_STATE.paymentSettings.banks.map(item => Object.assign({}, item));
+      merged.paymentSettings.instructions = String(rawPayments.instructions || DEFAULT_STATE.paymentSettings.instructions);
       return merged;
     }
 
@@ -1006,6 +1033,7 @@
         katering: "Paket Katering & Nasi Box",
         konten: "Testimoni & Galeri Masakan",
         orders: "Manajemen Pesanan",
+        payments: "Pengaturan Pembayaran",
         backup: "Publikasi & Cadangan Data"
       };
       document.getElementById("topbar-heading").textContent = titles[tab] || "Dashboard";
@@ -1482,8 +1510,40 @@
             </div>
           </div>
         `;
+      } else if (activeTab === "payments") {
+        const pay = siteState.paymentSettings;
+        const walletFields = pay.ewallets.map(item => `
+          <div class="admin-item-row" style="display:block;">
+            <label class="check-row"><strong>${escapeHtml(item.label)}</strong><input type="checkbox" id="pay-wallet-${item.id}-enabled" ${item.enabled ? "checked" : ""} /> Aktifkan</label>
+            <div class="admin-grid-2">
+              <div class="form-group"><label class="form-label">Nomor akun</label><input class="form-control" id="pay-wallet-${item.id}-number" value="${escapeHtml(item.number)}" placeholder="Nomor e-wallet" /></div>
+              <div class="form-group"><label class="form-label">Nama pemilik</label><input class="form-control" id="pay-wallet-${item.id}-name" value="${escapeHtml(item.accountName)}" placeholder="Nama sesuai akun" /></div>
+            </div>
+          </div>`).join("");
+        const bankFields = pay.banks.map(item => `
+          <div class="admin-item-row" style="display:block;">
+            <label class="check-row"><strong>${escapeHtml(item.label)}</strong><input type="checkbox" id="pay-bank-${item.id}-enabled" ${item.enabled ? "checked" : ""} /> Aktifkan</label>
+            <div class="admin-grid-2">
+              <div class="form-group"><label class="form-label">Nomor rekening</label><input class="form-control" id="pay-bank-${item.id}-number" value="${escapeHtml(item.number)}" placeholder="Nomor rekening" /></div>
+              <div class="form-group"><label class="form-label">Nama pemilik rekening</label><input class="form-control" id="pay-bank-${item.id}-name" value="${escapeHtml(item.accountName)}" placeholder="Nama sesuai rekening" /></div>
+            </div>
+          </div>`).join("");
+        box.innerHTML = `
+          <div class="admin-card">
+            <h2 class="card-heading">QRIS Dapur Kita</h2>
+            <p style="font-size:13px;color:var(--text-muted);">Unggah gambar QRIS resmi atau masukkan URL gambar. Metode ini hanya tampil jika diaktifkan dan gambar tersedia.</p>
+            <label class="check-row"><strong>Aktifkan QRIS</strong><input type="checkbox" id="pay-qris-enabled" ${pay.qris.enabled ? "checked" : ""} /></label>
+            <div class="form-group"><label class="form-label">URL gambar QRIS</label><input class="form-control" id="pay-qris-url" value="${escapeHtml(pay.qris.imageUrl)}" placeholder="URL gambar QRIS" /><input type="file" accept="image/png,image/jpeg,image/webp" style="margin-top:8px;" onchange="handleFileUpload(this, 'pay-qris-url')" /></div>
+            <div class="form-group"><label class="form-label">Nama merchant / penerima</label><input class="form-control" id="pay-qris-name" value="${escapeHtml(pay.qris.accountName)}" placeholder="Nama merchant QRIS" /></div>
+            ${pay.qris.imageUrl ? `<img src="${escapeHtml(pay.qris.imageUrl)}" alt="QRIS saat ini" style="width:190px;max-width:100%;border:1px solid var(--border-soft);border-radius:14px;padding:8px;background:#fff;" />` : ""}
+          </div>
+          <div class="admin-card"><h2 class="card-heading">E-Wallet</h2><p style="font-size:13px;color:var(--text-muted);">Aktifkan hanya akun yang benar-benar digunakan. Nomor dan nama penerima wajib diisi.</p>${walletFields}</div>
+          <div class="admin-card"><h2 class="card-heading">Transfer Bank</h2><p style="font-size:13px;color:var(--text-muted);">Masukkan nomor rekening dan nama pemilik rekening sesuai data bank.</p>${bankFields}</div>
+          <div class="admin-card"><h2 class="card-heading">Petunjuk Pembayaran</h2><textarea id="pay-instructions" class="form-control" rows="3">${escapeHtml(pay.instructions)}</textarea><button type="button" class="btn-primary-maroon" style="margin-top:12px;" onclick="savePaymentSettingsAdmin()">Simpan Pengaturan Pembayaran</button></div>
+          <div class="admin-card"><h2 class="card-heading">Keamanan</h2><p style="font-size:13px;color:var(--text-muted);margin:0;">Bukti pelanggan disimpan di bucket privat. Hanya admin yang dapat membuka bukti dan mengubah hasil verifikasi.</p></div>
+        `;
       } else if (activeTab === "orders") {
-        box.innerHTML = `<div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h2 class="card-heading">Daftar Pesanan Masuk</h2><p style="font-size:13px;color:var(--text-muted);">Pesanan pelanggan tersimpan otomatis ke Supabase.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="admin-danger-btn" onclick="deleteAllCustomerOrders()">Hapus Semua Pesanan</button><button class="btn-primary-maroon" onclick="loadOrdersAdmin()">Muat Ulang</button></div></div><div id="orders-admin-list">Memuat pesanan...</div></div>`;
+        box.innerHTML = `<div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h2 class="card-heading">Daftar Pesanan Masuk</h2><p style="font-size:13px;color:var(--text-muted);">Pesanan pelanggan tersimpan otomatis ke Supabase.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="admin-danger-btn" onclick="deleteAllCustomerOrders()">Hapus Semua Pesanan</button><button class="btn-primary-maroon" onclick="loadOrdersAdmin()">Muat Ulang</button></div></div><div id="payment-review-list"></div><div id="orders-admin-list">Memuat pesanan...</div></div>`;
         loadOrdersAdmin();
       } else if (activeTab === "backup") {
         const defaultStateSnippet = "const DEFAULT_STATE = " + JSON.stringify(siteState, null, 2) + ";";
@@ -1524,6 +1584,68 @@
         .subscribe();
     }
 
+    async function savePaymentSettingsAdmin() {
+      const qrisUrl = (document.getElementById("pay-qris-url").value || "").trim();
+      const qrisName = (document.getElementById("pay-qris-name").value || "").trim();
+      const wallets = siteState.paymentSettings.ewallets.map(item => ({...item,
+        enabled: Boolean(document.getElementById("pay-wallet-" + item.id + "-enabled").checked),
+        number: (document.getElementById("pay-wallet-" + item.id + "-number").value || "").trim(),
+        accountName: (document.getElementById("pay-wallet-" + item.id + "-name").value || "").trim()
+      }));
+      const banks = siteState.paymentSettings.banks.map(item => ({...item,
+        enabled: Boolean(document.getElementById("pay-bank-" + item.id + "-enabled").checked),
+        number: (document.getElementById("pay-bank-" + item.id + "-number").value || "").trim(),
+        accountName: (document.getElementById("pay-bank-" + item.id + "-name").value || "").trim()
+      }));
+      if (document.getElementById("pay-qris-enabled").checked && !qrisUrl) return showToast("QRIS belum memiliki gambar.");
+      if (wallets.some(item => item.enabled && (!item.number || !item.accountName))) return showToast("Nomor dan nama penerima wajib diisi untuk e-wallet aktif.");
+      if (banks.some(item => item.enabled && (!item.number || !item.accountName))) return showToast("Nomor rekening dan nama pemilik wajib diisi untuk bank aktif.");
+      siteState.paymentSettings = {qris:{enabled:document.getElementById("pay-qris-enabled").checked,imageUrl:qrisUrl,accountName:qrisName},ewallets:wallets,banks:banks,instructions:(document.getElementById("pay-instructions").value||"").trim()};
+      const saved = await saveState();
+      if (saved) { renderWorkspace(); showToast("Pengaturan pembayaran berhasil disimpan."); }
+    }
+
+    let paymentSubmissionCache = [];
+    async function loadPaymentSubmissionsAdmin() {
+      const host = document.getElementById("payment-review-list");
+      if (!host || !cloudReady) return;
+      host.innerHTML = '<div class="admin-card"><p style="margin:0;color:var(--text-muted);">Memuat bukti pembayaran...</p></div>';
+      const result = await cloud.from("payment_submissions").select("*").order("created_at",{ascending:false}).limit(50);
+      if (result.error) { host.innerHTML = '<div class="admin-card"><p style="color:#B42318;margin:0;">Gagal memuat bukti pembayaran: '+escapeHtml(result.error.message)+'</p></div>'; return; }
+      paymentSubmissionCache = result.data || [];
+      if (!paymentSubmissionCache.length) { host.innerHTML = '<div class="admin-card"><h2 class="card-heading">Verifikasi Pembayaran</h2><p style="font-size:13px;color:var(--text-muted);margin:0;">Belum ada bukti pembayaran yang dikirim pelanggan.</p></div>'; return; }
+      const cards = await Promise.all(paymentSubmissionCache.map(async item => {
+        const signed = await cloud.storage.from("payment-proofs").createSignedUrl(item.proof_path,3600);
+        const proofUrl = signed.data && signed.data.signedUrl || "";
+        const methodLabel = ({qris:"QRIS",ewallet:"E-Wallet",bank:"Transfer Bank"})[item.payment_method] || item.payment_method;
+        const action = item.status === "pending"
+          ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn-primary-maroon" type="button" onclick="approvePaymentSubmission(\''+item.id+'\')">Setujui Pembayaran</button><button class="admin-danger-btn" type="button" onclick="rejectPaymentSubmission(\''+item.id+'\')">Tolak Bukti</button></div>'
+          : '<p style="font-size:12px;font-weight:800;margin:10px 0 0;">Status pemeriksaan: '+escapeHtml(item.status==="approved"?"Disetujui":"Ditolak")+'</p>';
+        return '<article class="admin-item-row" style="display:block;margin:10px 0;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(item.order_number)+'</strong><span class="chip-pill">'+escapeHtml(methodLabel)+' · '+escapeHtml(item.status)+'</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">WhatsApp: '+escapeHtml(item.customer_phone)+' · '+new Date(item.created_at).toLocaleString("id-ID")+'</p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(proofUrl)+'" alt="Bukti pembayaran" style="display:block;width:180px;max-width:100%;max-height:220px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:12px;padding:6px;" /></a>':'<p style="color:#B42318;font-size:12px;">Berkas bukti tidak dapat dibuka.</p>')+action+'</article>';
+      }));
+      host.innerHTML='<div class="admin-card"><h2 class="card-heading">Verifikasi Pembayaran ('+paymentSubmissionCache.length+')</h2><p style="font-size:12px;color:var(--text-muted);">Cocokkan nomor pesanan dan nomor WhatsApp sebelum menyetujui bukti.</p>'+cards.join("")+'</div>';
+    }
+    async function approvePaymentSubmission(id) {
+      const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
+      const found=await cloud.from("customer_orders").select("id,status").eq("order_number",item.order_number).eq("customer_phone",item.customer_phone).maybeSingle();
+      if(found.error||!found.data)return showToast("Pesanan tidak cocok dengan nomor dan WhatsApp. Periksa sebelum verifikasi.");
+      const nextStatus=["new","waiting_customer"].includes(found.data.status)?"confirmed":found.data.status;
+      const update=await cloud.from("customer_orders").update({payment_status:"paid",payment_method:item.payment_method,payment_verified_at:new Date().toISOString(),status:nextStatus,updated_at:new Date().toISOString()}).eq("id",found.data.id);
+      if(update.error)return showToast("Gagal memperbarui pesanan: "+update.error.message);
+      const reviewed=await cloud.from("payment_submissions").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id);
+      if(reviewed.error)return showToast("Pesanan ditandai lunas, tetapi status bukti gagal diperbarui: "+reviewed.error.message);
+      showToast("Pembayaran diverifikasi dan pesanan dikonfirmasi.");await loadOrdersAdmin();
+    }
+    async function rejectPaymentSubmission(id) {
+      const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
+      const note=window.prompt("Alasan penolakan (opsional):","Bukti pembayaran belum jelas atau nominal tidak sesuai.")||"";
+      const reviewed=await cloud.from("payment_submissions").update({status:"rejected",admin_note:note,reviewed_at:new Date().toISOString()}).eq("id",id);
+      if(reviewed.error)return showToast("Gagal menolak bukti: "+reviewed.error.message);
+      const orderUpdate=await cloud.from("customer_orders").update({payment_status:"rejected",updated_at:new Date().toISOString()}).eq("order_number",item.order_number).eq("customer_phone",item.customer_phone);
+      if(orderUpdate.error)return showToast("Bukti ditolak, tetapi status pesanan gagal diperbarui: "+orderUpdate.error.message);
+      showToast("Bukti pembayaran ditolak.");await loadOrdersAdmin();
+    }
+
     function orderMoney(v) { return formatRupiah(Number(v || 0)); }
     async function loadOrdersAdmin() {
       const host = document.getElementById("orders-admin-list");
@@ -1532,8 +1654,9 @@
       host.textContent = "Memuat pesanan...";
       try {
       const result = await cloud.from("customer_orders").select("*").order("created_at", {ascending:false}).limit(100);
-      if (result.error) { console.error("Supabase customer_orders:", result.error); host.textContent = "Gagal memuat pesanan: " + result.error.message; return; }
+      if (result.error) { console.error("Supabase customer_orders:", result.error); host.textContent = "Gagal memuat pesanan: " + result.error.message; await loadPaymentSubmissionsAdmin(); return; }
       orderAdminCache = result.data || [];
+      await loadPaymentSubmissionsAdmin();
       if (!orderAdminCache.length) { host.textContent = "Belum ada pesanan masuk."; return; }
       host.innerHTML = orderAdminCache.map(function(o) {
         const isDelivery = o.fulfillment_method === "delivery";
@@ -1558,7 +1681,10 @@
       const total = Number(o.subtotal) + fee;
       const upd = await cloud.from("customer_orders").update({delivery_fee:fee,total_amount:total,status:"waiting_customer",updated_at:new Date().toISOString()}).eq("id",orderId);
       if (upd.error) { showToast("Gagal menyimpan tagihan: " + upd.error.message); return; }
-      const msg = ["*KONFIRMASI PESANAN DAPUR KITA*", "Nomor: " + o.order_number, "Total menu: " + orderMoney(o.subtotal), "Biaya antar: " + orderMoney(fee), "*TOTAL TAGIHAN: " + orderMoney(total) + "*", "Mohon balas SETUJU agar pesanan dapat kami proses."].join(String.fromCharCode(10));
+      const paymentUrl = new URL("payment.html", window.location.href);
+      paymentUrl.searchParams.set("order", o.order_number);
+      paymentUrl.searchParams.set("total", String(total));
+      const msg = ["*KONFIRMASI PESANAN DAPUR KITA*", "Nomor: " + o.order_number, "Total menu: " + orderMoney(o.subtotal), "Biaya antar: " + orderMoney(fee), "*TOTAL TAGIHAN: " + orderMoney(total) + "*", "Silakan periksa tagihan dan lakukan pembayaran melalui halaman resmi Dapur Kita:", paymentUrl.href, "Pesanan diproses setelah bukti pembayaran diverifikasi admin."].join(String.fromCharCode(10));
       let customerWa = String(o.customer_phone).replace(/[^0-9]/g, "");
       if (customerWa.startsWith("0")) customerWa = "62" + customerWa.slice(1);
       else if (customerWa.startsWith("8")) customerWa = "62" + customerWa;
