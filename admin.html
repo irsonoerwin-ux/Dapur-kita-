@@ -1537,6 +1537,13 @@
             <div id="payment-review-list" style="margin-top:12px;">Memuat bukti pembayaran...</div>
           </div>
           <div class="admin-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+              <div><h2 class="card-heading">📁 Arsip Transaksi Selesai &amp; Disetujui</h2><p style="font-size:13px;color:var(--text-muted);margin:0;">Arsip otomatis hanya menampilkan pembayaran berstatus disetujui dan pesanan berstatus selesai. Data bersifat hanya-baca.</p></div>
+              <button type="button" class="btn-secondary-soft" onclick="loadPaymentArchiveAdmin()">Muat Ulang Arsip</button>
+            </div>
+            <div id="payment-archive-list" style="margin-top:12px;">Memuat arsip transaksi...</div>
+          </div>
+          <div class="admin-card">
             <h2 class="card-heading">QRIS Dapur Kita</h2>
             <p style="font-size:13px;color:var(--text-muted);">Unggah gambar QRIS resmi atau masukkan URL gambar. Metode ini hanya tampil jika diaktifkan dan gambar tersedia.</p>
             <label class="check-row"><strong>Aktifkan QRIS</strong><input type="checkbox" id="pay-qris-enabled" ${pay.qris.enabled ? "checked" : ""} /></label>
@@ -1633,6 +1640,50 @@
       if (!orders.error) orderAdminCache = orders.data || [];
       else console.error("Gagal memuat data pesanan untuk pencocokan pembayaran:", orders.error);
       await loadPaymentSubmissionsAdmin();
+      await loadPaymentArchiveAdmin();
+    }
+    async function loadPaymentArchiveAdmin() {
+      const host = document.getElementById("payment-archive-list");
+      if (!host) return;
+      if (!cloudReady) { host.textContent = "Koneksi admin belum siap."; return; }
+      host.innerHTML = '<p style="margin:0;color:var(--text-muted);">Memuat arsip transaksi...</p>';
+      try {
+        const [paymentsResult, ordersResult] = await Promise.all([
+          cloud.from("payment_submissions").select("*").eq("status","approved").order("reviewed_at",{ascending:false}).limit(500),
+          cloud.from("customer_orders").select("*").eq("status","completed").order("updated_at",{ascending:false}).limit(500)
+        ]);
+        if (paymentsResult.error) throw paymentsResult.error;
+        if (ordersResult.error) throw ordersResult.error;
+        const completedOrders = ordersResult.data || [];
+        const archived = (paymentsResult.data || []).filter(payment =>
+          completedOrders.some(order => order.order_number === payment.order_number && order.customer_phone === payment.customer_phone)
+        );
+        if (!archived.length) {
+          host.innerHTML = '<div style="padding:12px 0;"><p style="font-weight:700;margin:0 0 4px;">Belum ada transaksi yang memenuhi syarat arsip.</p><p style="font-size:13px;color:var(--text-muted);margin:0;">Transaksi masuk setelah pembayaran disetujui dan pesanan ditandai selesai.</p></div>';
+          return;
+        }
+        const groups = new Map();
+        archived.forEach(payment => {
+          const date = new Date(payment.reviewed_at || payment.created_at);
+          const key = Number.isNaN(date.getTime()) ? "Tanggal tidak diketahui" : new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric"}).format(date);
+          if (!groups.has(key)) groups.set(key, []);
+          const order = completedOrders.find(item => item.order_number === payment.order_number && item.customer_phone === payment.customer_phone);
+          groups.get(key).push({payment,order});
+        });
+        const sections = await Promise.all(Array.from(groups.entries()).map(async ([month,items]) => {
+          const cards = await Promise.all(items.map(async ({payment,order}) => {
+            const signed = await cloud.storage.from("payment-proofs").createSignedUrl(payment.proof_path,3600);
+            const proofUrl = signed.data && signed.data.signedUrl || "";
+            const amount = order.total_amount == null ? order.subtotal : order.total_amount;
+            return '<article class="admin-item-row" style="display:block;margin:10px 0;padding:14px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(payment.order_number)+'</strong><span class="chip-pill">Disetujui · Selesai</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">Pelanggan: '+escapeHtml(order.customer_name || "-")+'<br>WhatsApp: '+escapeHtml(payment.customer_phone || "-")+'<br>Total transaksi: <b>'+escapeHtml(orderMoney(amount))+'</b><br>Disetujui: '+new Date(payment.reviewed_at || payment.created_at).toLocaleString("id-ID")+'</p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener">Lihat bukti pembayaran</a>':'<span style="font-size:12px;color:var(--text-muted);">Bukti tidak tersedia untuk dibuka.</span>')+'</article>';
+          }));
+          return '<section style="margin-top:14px;"><h3 style="font-size:14px;margin:0 0 8px;text-transform:capitalize;">'+escapeHtml(month)+' · '+items.length+' transaksi</h3>'+cards.join("")+'</section>';
+        }));
+        host.innerHTML = '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">'+archived.length+' transaksi diarsipkan otomatis. Arsip ini hanya-baca.</p>'+sections.join("");
+      } catch (error) {
+        console.error("Gagal memuat arsip transaksi:",error);
+        host.innerHTML = '<p style="color:#B42318;margin:0;">Gagal memuat arsip: '+escapeHtml(error && error.message || "Periksa koneksi admin.")+'</p>';
+      }
     }
     async function loadPaymentSubmissionsAdmin() {
       const host = document.getElementById("payment-review-list");
