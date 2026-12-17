@@ -1848,7 +1848,7 @@
       host.innerHTML = orderAdminCache.map(function(o) {
         const isDelivery = o.fulfillment_method === "delivery";
         const items = (o.items || []).map(function(i) { return "<li><b>" + escapeHtml(i.name) + "</b> × " + Number(i.quantity) + " — " + orderMoney(i.line_total) + (i.composition ? "<br><small>Komposisi: " + escapeHtml(i.composition) + "</small>" : "") + "</li>"; }).join("");
-        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:isDelivery?"Siap Diantar":"Siap Diambil",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
+        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:"Siap Diambil / Siap Diantar",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
         let action = "";
         if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
         else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
