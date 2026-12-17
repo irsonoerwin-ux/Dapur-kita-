@@ -1874,24 +1874,44 @@
       if (!cloudReady) { host.textContent = "Koneksi admin belum siap. Silakan login kembali atau muat ulang halaman."; return; }
       host.textContent = "Memuat pesanan...";
       try {
-      const result = await cloud.from("customer_orders").select("*").order("created_at", {ascending:false}).limit(100);
-      if (result.error) { console.error("Supabase customer_orders:", result.error); host.textContent = "Gagal memuat pesanan: " + result.error.message; await loadPaymentSubmissionsAdmin(); return; }
-      orderAdminCache = result.data || [];
-      await loadPaymentSubmissionsAdmin();
-      if (!orderAdminCache.length) { host.textContent = "Belum ada pesanan masuk."; return; }
-      host.innerHTML = orderAdminCache.map(function(o) {
-        const isDelivery = o.fulfillment_method === "delivery";
-        const items = (o.items || []).map(function(i) { return "<li><b>" + escapeHtml(i.name) + "</b> × " + Number(i.quantity) + " — " + orderMoney(i.line_total) + (i.composition ? "<br><small>Komposisi: " + escapeHtml(i.composition) + "</small>" : "") + "</li>"; }).join("");
-        const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:"Siap Diambil / Siap Diantar",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
-        let action = "";
-        if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
-        else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
-        else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
-        else if (o.status === "confirmed") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="ready-order-' + o.id + '" onclick="markOrderReady(\'' + o.id + '\')">' + (isDelivery ? "Siap Diantar" : "Siap Diambil") + '</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
-        else if (o.status === "ready") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Tandai Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
-        else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
-        return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + renderOrderProcessTimeline(o) + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
-      }).join("");
+        const result = await cloud.from("customer_orders").select("*").order("created_at", {ascending:false}).limit(100);
+        if (result.error) { console.error("Supabase customer_orders:", result.error); host.textContent = "Gagal memuat pesanan: " + result.error.message; await loadPaymentSubmissionsAdmin(); return; }
+
+        // Pesanan selesai hanya disembunyikan dari daftar aktif jika bukti pembayarannya
+        // sudah disetujui. Baris pesanan dan bukti tetap tersimpan di Supabase untuk arsip.
+        const orderRows = result.data || [];
+        const approvedPayments = [];
+        for (let offset = 0; ; offset += 500) {
+          const payments = await cloud.from("payment_submissions").select("order_number,customer_phone").eq("status","approved").range(offset,offset + 499);
+          if (payments.error) throw payments.error;
+          approvedPayments.push(...(payments.data || []));
+          if (!payments.data || payments.data.length < 500) break;
+        }
+        const approvedKeys = new Set(approvedPayments.map(payment => String(payment.order_number || "") + "|" + String(payment.customer_phone || "")));
+        orderAdminCache = orderRows.filter(order =>
+          !(order.status === "completed" && approvedKeys.has(String(order.order_number || "") + "|" + String(order.customer_phone || "")))
+        );
+
+        await loadPaymentSubmissionsAdmin();
+        if (!orderAdminCache.length) {
+          host.innerHTML = orderRows.some(order => order.status === "completed")
+            ? '<p>Belum ada pesanan aktif. Pesanan yang sudah selesai dan pembayarannya disetujui tersimpan di Arsip Pembayaran.</p>'
+            : 'Belum ada pesanan masuk.';
+          return;
+        }
+        host.innerHTML = orderAdminCache.map(function(o) {
+          const isDelivery = o.fulfillment_method === "delivery";
+          const items = (o.items || []).map(function(i) { return "<li><b>" + escapeHtml(i.name) + "</b> × " + Number(i.quantity) + " — " + orderMoney(i.line_total) + (i.composition ? "<br><small>Komposisi: " + escapeHtml(i.composition) + "</small>" : "") + "</li>"; }).join("");
+          const label = ({new:"Pesanan Baru",waiting_customer:"Menunggu Persetujuan",confirmed:"Dikonfirmasi",preparing:"Dikonfirmasi",ready:"Siap Diambil / Siap Diantar",completed:"Selesai",cancelled:"Dibatalkan"})[o.status] || o.status;
+          let action = "";
+          if (o.status === "new" && isDelivery) action = '<label>Biaya antar (Rp)<input class="form-control" type="number" min="0" id="fee-' + o.id + '" placeholder="Masukkan biaya"></label><button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim total via WhatsApp</button>';
+          else if (o.status === "new") action = '<button class="btn-primary-maroon" onclick="sendOrderTotal(\'' + o.id + '\')">Kirim konfirmasi via WhatsApp</button>';
+          else if (o.status === "waiting_customer") action = '<button class="btn-primary-maroon" onclick="approveCustomerOrder(\'' + o.id + '\')">Pelanggan menyetujui</button>';
+          else if (o.status === "confirmed") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="ready-order-' + o.id + '" onclick="markOrderReady(\'' + o.id + '\')">' + (isDelivery ? "Siap Diantar" : "Siap Diambil") + '</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+          else if (o.status === "ready") action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary-maroon" id="finish-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'completed\')">Tandai Selesai</button><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+          else if (!["completed","cancelled"].includes(o.status)) action = '<div class="order-status-editor" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="admin-danger-btn" id="cancel-order-' + o.id + '" onclick="setOrderFinalStatus(\'' + o.id + '\',\'cancelled\')">Batal</button></div>';
+          return '<article class="admin-card" style="margin:12px 0;"><b>' + escapeHtml(o.order_number) + '</b> <span style="float:right;color:var(--accent-maroon);font-weight:800;">' + label + '</span><p>' + escapeHtml(o.customer_name) + ' · ' + escapeHtml(o.customer_phone) + '<br>' + (isDelivery ? "Pesan Antar: " + escapeHtml(o.delivery_address || "") : "Ambil Sendiri") + '</p><ul>' + items + '</ul><p>Total menu: <b>' + orderMoney(o.subtotal) + '</b><br>Biaya antar: <b>' + (o.delivery_fee == null ? (isDelivery ? "Belum ditentukan" : orderMoney(0)) : orderMoney(o.delivery_fee)) + '</b><br>Total tagihan: <b>' + (o.total_amount == null ? "Menunggu konfirmasi" : orderMoney(o.total_amount)) + '</b></p><p style="font-size:12px;color:var(--muted);">Status pembayaran: <b>' + escapeHtml(({unpaid:"Belum dibayar",pending_review:"Menunggu verifikasi",paid:"Lunas",rejected:"Bukti ditolak"})[o.payment_status] || o.payment_status || "Belum dibayar") + '</b></p>' + (o.customer_note ? "<p>Catatan pelanggan: " + escapeHtml(o.customer_note) + "</p>" : "") + renderOrderProcessTimeline(o) + action + '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="admin-danger-btn" onclick="deleteCustomerOrder(\'' + o.id + '\')">Hapus Pesanan</button></div></article>';
+        }).join("");
       } catch (error) {
         console.error("Kesalahan loadOrdersAdmin:", error);
         host.textContent = "Terjadi kesalahan saat memuat pesanan: " + (error && error.message ? error.message : "Periksa koneksi internet.");
