@@ -1744,8 +1744,10 @@
       }
     }
 
-    async function approvePaymentSubmission(id) {
-      const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
+    window.approvePaymentSubmission = async function(id) {
+      const item=paymentSubmissionCache.find(row=>String(row.id)===String(id));
+      if(!item){showToast("Data bukti pembayaran tidak ditemukan. Muat ulang daftar pembayaran.");return;}
+      if(item.status!=="pending"){showToast("Bukti pembayaran ini sudah diproses atau tidak lagi menunggu persetujuan.");return;}
       // Buka tab saat masih berada dalam konteks klik pengguna agar tidak diblokir browser.
       const waWindow=window.open("about:blank","_blank");
       const closeWaWindow=()=>{if(waWindow&&!waWindow.closed)waWindow.close();};
@@ -1783,7 +1785,7 @@
         showToast("Pembayaran disetujui, tetapi nomor WhatsApp pelanggan tidak valid.");
       }
       if(activeTab==="payments")await loadPaymentWorkspaceAdmin();else await loadOrdersAdmin();
-    }
+    };
     async function rejectPaymentSubmission(id) {
       const item=paymentSubmissionCache.find(row=>row.id===id);if(!item||item.status!=="pending")return;
       const note=window.prompt("Alasan penolakan (opsional):","Bukti pembayaran belum jelas atau nominal tidak sesuai.")||"";
