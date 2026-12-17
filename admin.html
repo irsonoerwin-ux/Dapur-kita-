@@ -1742,7 +1742,7 @@
             : '<p style="font-size:12px;font-weight:800;margin:10px 0 0;">Status pemeriksaan: '+escapeHtml(statusLabel)+'</p>';
           const matchingOrder = orderAdminCache.find(order => order.order_number === item.order_number && order.customer_phone === item.customer_phone);
           const expectedAmount = matchingOrder ? orderMoney(matchingOrder.total_amount == null ? matchingOrder.subtotal : matchingOrder.total_amount) : "Pesanan tidak ditemukan / nomor tidak cocok";
-          return '<article class="admin-item-row" style="display:block;margin:10px 0;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(item.order_number)+'</strong><span class="chip-pill">'+escapeHtml(statusLabel)+'</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">Metode: <b>'+escapeHtml(methodLabel)+' · '+escapeHtml(providerLabel)+'</b><br>WhatsApp: '+escapeHtml(item.customer_phone)+'<br>Dikirim: '+new Date(item.created_at).toLocaleString("id-ID")+'<br>Tagihan pesanan: <b>'+escapeHtml(expectedAmount)+'</b></p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(proofUrl)+'" alt="Bukti pembayaran" style="display:block;width:220px;max-width:100%;max-height:260px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:12px;padding:6px;" /></a>':'<p style="color:#B42318;font-size:12px;">Berkas bukti tidak dapat dibuka: '+escapeHtml(signed.error && signed.error.message || "URL privat tidak tersedia")+'</p>')+action+'</article>';
+          return '<article class="admin-item-row" style="display:block;margin:10px 0;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+escapeHtml(item.order_number)+'</strong><span class="chip-pill">'+escapeHtml(statusLabel)+'</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0;">Metode: <b>'+escapeHtml(methodLabel)+' · '+escapeHtml(providerLabel)+'</b><br>WhatsApp: '+escapeHtml(item.customer_phone)+'<br>Dikirim: '+new Date(item.created_at).toLocaleString("id-ID")+'<br>Tagihan pesanan: <b>'+escapeHtml(expectedAmount)+'</b></p>'+(proofUrl?'<a href="'+escapeHtml(proofUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(proofUrl)+'" alt="Bukti pembayaran" style="display:block;width:220px;max-width:100%;max-height:260px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:12px;padding:6px;" /></a>':'<p style="color:#B42318;font-size:12px;">Berkas bukti tidak dapat dibuka: '+escapeHtml(signed.error && signed.error.message || "URL privat tidak tersedia")+'</p>')+action+'<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="admin-danger-btn" type="button" onclick="window.deletePaymentSubmission(\''+String(item.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">Hapus Bukti</button></div></article>';
         }));
         host.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>'+paymentSubmissionCache.length+' bukti tersimpan</strong><span class="chip-pill">'+pendingCount+' menunggu verifikasi</span></div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 10px;">Bukti menunggu verifikasi ditampilkan paling atas. Cocokkan nomor pesanan, nomor WhatsApp, dan nominal sebelum menyetujui.</p>'+cards.join("");
       } catch (error) {
@@ -1750,6 +1750,33 @@
         host.innerHTML = '<p style="color:#B42318;margin:0;">Terjadi kesalahan saat memuat bukti: '+escapeHtml(error && error.message || "Periksa koneksi admin.")+'</p>';
       }
     }
+
+    window.deletePaymentSubmission = async function(id) {
+      const item = paymentSubmissionCache.find(row => String(row.id) === String(id));
+      if (!item) return showToast("Bukti pembayaran tidak ditemukan. Muat ulang daftar.");
+      const confirmed = window.confirm("Hapus bukti pembayaran untuk pesanan " + item.order_number + "? Data bukti dan file gambar akan dihapus permanen. Data pesanan dan status pembayaran tidak diubah.");
+      if (!confirmed) return;
+      try {
+        const button = document.querySelector('button[onclick*="deletePaymentSubmission"]');
+        if (button) { button.disabled = true; button.textContent = "Menghapus..."; }
+        if (item.proof_path) {
+          const removedFile = await cloud.storage.from("payment-proofs").remove([item.proof_path]);
+          if (removedFile.error) {
+            if (button) { button.disabled = false; button.textContent = "Hapus Bukti"; }
+            return showToast("Gagal menghapus file bukti: " + removedFile.error.message);
+          }
+        }
+        const removedRow = await cloud.from("payment_submissions").delete().eq("id", id);
+        if (removedRow.error) {
+          return showToast("File bukti dihapus, tetapi data transaksi gagal dihapus: " + removedRow.error.message);
+        }
+        showToast("Bukti pembayaran berhasil dihapus. Data pesanan tidak diubah.");
+        await loadPaymentSubmissionsAdmin();
+      } catch (error) {
+        console.error("Gagal menghapus bukti pembayaran:", error);
+        showToast("Gagal menghapus bukti: " + (error && error.message || "Kesalahan tidak diketahui."));
+      }
+    };
 
     window.approvePaymentSubmission = async function(id) {
       try {
