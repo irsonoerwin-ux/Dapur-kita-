@@ -1648,14 +1648,22 @@
       if (!cloudReady) { host.textContent = "Koneksi admin belum siap."; return; }
       host.innerHTML = '<p style="margin:0;color:var(--text-muted);">Memuat arsip transaksi...</p>';
       try {
-        const [paymentsResult, ordersResult] = await Promise.all([
-          cloud.from("payment_submissions").select("*").eq("status","approved").order("reviewed_at",{ascending:false}).limit(500),
-          cloud.from("customer_orders").select("*").eq("status","completed").order("updated_at",{ascending:false}).limit(500)
+        async function fetchAllRows(table, statusColumn, statusValue, sortColumn) {
+          const all = [];
+          const pageSize = 500;
+          for (let offset = 0; ; offset += pageSize) {
+            const result = await cloud.from(table).select("*").eq(statusColumn,statusValue).order(sortColumn,{ascending:false}).range(offset,offset + pageSize - 1);
+            if (result.error) throw result.error;
+            all.push(...(result.data || []));
+            if (!result.data || result.data.length < pageSize) break;
+          }
+          return all;
+        }
+        const [approvedPayments, completedOrders] = await Promise.all([
+          fetchAllRows("payment_submissions","status","approved","reviewed_at"),
+          fetchAllRows("customer_orders","status","completed","updated_at")
         ]);
-        if (paymentsResult.error) throw paymentsResult.error;
-        if (ordersResult.error) throw ordersResult.error;
-        const completedOrders = ordersResult.data || [];
-        const archived = (paymentsResult.data || []).filter(payment =>
+        const archived = approvedPayments.filter(payment =>
           completedOrders.some(order => order.order_number === payment.order_number && order.customer_phone === payment.customer_phone)
         );
         if (!archived.length) {
