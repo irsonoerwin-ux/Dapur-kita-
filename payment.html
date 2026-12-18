@@ -115,6 +115,7 @@ const orderNumber = (params.get("order") || "").trim();
 const totalAmount = Number(params.get("total") || 0);
 let paymentSettings = null;
 let selectedMethod = "";
+let adminWhatsappNumber = "6281234567890";
 const money = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
 const esc = s => String(s || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showMessage(message,isError){const el=document.getElementById("submit-status");el.textContent=message;el.style.color=isError?"#B42318":"#18794E";}
@@ -148,6 +149,7 @@ async function loadPaymentSettings(){
  const {data,error}=await db.from("site_state").select("data").eq("id","main").maybeSingle();
  if(error)throw error;
  paymentSettings=(data&&data.data&&data.data.paymentSettings)||{};
+ adminWhatsappNumber=String((data&&data.data&&data.data.whatsappNumber)||"6281234567890").replace(/\\D/g,"");
  document.getElementById("payment-instructions").textContent=paymentSettings.instructions||"Selesaikan pembayaran sesuai nominal tagihan, lalu unggah bukti pembayaran.";
  buildMethodCards();
 }
@@ -160,6 +162,8 @@ async function submitPaymentProof(){
  if(!/^[+0-9()\s.-]{8,20}$/.test(phone))return showMessage("Masukkan nomor WhatsApp yang valid.",true);
  if(!file)return showMessage("Pilih gambar bukti pembayaran terlebih dahulu.",true);
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return showMessage("File harus JPG, PNG, atau WebP dan maksimal 5 MB.",true);
+ // Buka jendela WhatsApp saat klik masih berlangsung agar tidak diblokir browser.
+ const waWindow=window.open("about:blank","_blank");
  button.disabled=true;button.textContent="Mengunggah bukti...";
  try{
   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
@@ -171,9 +175,29 @@ async function submitPaymentProof(){
   const provider=selectedMethod==="qris"?"QRIS":selectedMethod.split(":")[1]||"";
   const insert=await db.from("payment_submissions").insert({order_number:orderNumber,customer_phone:phone,payment_method:method,payment_provider:provider,proof_path:path});
   if(insert.error)throw insert.error;
-  showMessage("Bukti berhasil dikirim. Status pembayaran: Menunggu verifikasi admin.",false);
+  const methodList=selectedMethod.startsWith("ewallet:")?paymentSettings.ewallets:selectedMethod.startsWith("bank:")?paymentSettings.banks:[];
+  const methodItem=methodList.find(x=>x.id===selectedMethod.split(":")[1]);
+  const methodLabel=selectedMethod==="qris"?"QRIS":(methodItem?methodItem.label:"Transfer");
+  const message=[
+   "*PEMBERITAHUAN PEMBAYARAN DAPUR KITA*",
+   "",
+   "Pelanggan telah menyelesaikan pembayaran dan berhasil mengirim bukti pembayaran.",
+   "Nomor pesanan: "+orderNumber,
+   "Total pembayaran: "+money(totalAmount),
+   "Nama metode: "+methodLabel,
+   "Nomor WhatsApp pelanggan: "+phone,
+   "",
+   "Bukti pembayaran sudah tersimpan di sistem. Mohon periksa bukti pada halaman Admin dan verifikasi sebelum pesanan diproses."
+  ].join("\\n");
+  showMessage("Bukti berhasil dikirim. WhatsApp admin dibuka untuk pemberitahuan. Status: Menunggu verifikasi.",false);
+  if(waWindow&&!waWindow.closed){
+   waWindow.location.href="https://wa.me/"+adminWhatsappNumber+"?text="+encodeURIComponent(message);
+  }else{
+   showMessage("Bukti berhasil dikirim, tetapi WhatsApp tidak terbuka karena popup diblokir browser. Izinkan popup lalu kirim ulang pemberitahuan dari admin.",true);
+  }
   button.textContent="Bukti Terkirim";document.getElementById("proof-file").disabled=true;document.getElementById("customer-phone").disabled=true;
  }catch(error){
+  if(waWindow&&!waWindow.closed)waWindow.close();
   console.error("Payment proof submission failed:",error);
   showMessage("Gagal mengirim bukti: "+(error.message||"Periksa koneksi lalu coba kembali."),true);
   button.disabled=false;button.textContent="Kirim Bukti Pembayaran";
