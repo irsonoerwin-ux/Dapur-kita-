@@ -1140,6 +1140,39 @@
       gap: 18px;
     }
 
+    .menu-items-grid.combined-menu-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .combined-menu-list .menu-card {
+      display: grid;
+      grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .combined-menu-list .menu-card-media {
+      height: 100%;
+      min-height: 150px;
+      aspect-ratio: auto;
+    }
+    .combined-menu-list .menu-card-media img {
+      height: 100%;
+      min-height: 150px;
+      object-fit: cover;
+    }
+    .combined-menu-list .menu-card-body {
+      justify-content: center;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .combined-menu-list .menu-card {
+        grid-template-columns: 112px minmax(0, 1fr);
+      }
+      .combined-menu-list .menu-card-media,
+      .combined-menu-list .menu-card-media img {
+        min-height: 132px;
+      }
+    }
+
     .combined-info-bar {
       display: flex;
       align-items: center;
@@ -3187,7 +3220,7 @@
             <span>Menampilkan <strong>${filtered.length}</strong> hidangan (${selectedCategory === "all" ? "Semua" : escapeHtml(selectedCategory)})</span>
             <button type="button" class="mode-btn active" onclick="setCategoryViewMode('columns')">Mode Per Kolom</button>
           </div>
-          <div class="menu-items-grid">
+          <div class="menu-items-grid combined-menu-list">
             ${filtered.map(buildMenuCardHtml).join("")}
           </div>
         `;
