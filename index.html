@@ -1644,6 +1644,38 @@
       max-width: 860px;
     }
 
+    .menu-image-preview-dialog {
+      max-width: min(920px, 96vw);
+      background: #1b1112;
+      border-color: rgba(230, 198, 138, 0.45);
+    }
+    .menu-image-preview-dialog .modal-head {
+      background: #1b1112;
+      border-bottom: 1px solid rgba(230, 198, 138, 0.25);
+    }
+    .menu-image-preview-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      min-height: 220px;
+      background: #1b1112;
+    }
+    .menu-image-preview-body img {
+      display: block;
+      max-width: 100%;
+      max-height: 76dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+    @media (max-width: 600px) {
+      .menu-image-preview-dialog { max-width: 100%; }
+      .menu-image-preview-body { padding: 8px; }
+      .menu-image-preview-body img { max-height: 78dvh; }
+    }
+
     .modal-head {
       display: flex;
       align-items: center;
@@ -2637,6 +2669,19 @@
     </div>
   </nav>
 
+  <!-- ================= MENU IMAGE PREVIEW MODAL ================= -->
+  <div class="modal-backdrop" id="menu-image-preview-modal" onclick="handleBackdropClick(event, 'menu-image-preview-modal')">
+    <div class="modal-dialog menu-image-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="menu-image-preview-title">
+      <div class="modal-head">
+        <h3 class="modal-title" id="menu-image-preview-title">Foto Menu</h3>
+        <button type="button" class="icon-close-btn" onclick="closeModal('menu-image-preview-modal')" aria-label="Tutup">✕</button>
+      </div>
+      <div class="menu-image-preview-body">
+        <img id="menu-image-preview-img" src="" alt="" />
+      </div>
+    </div>
+  </div>
+
   <!-- ================= COMPOSITION MODAL ================= -->
   <div class="modal-backdrop" id="composition-modal" onclick="handleBackdropClick(event, 'composition-modal')">
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="comp-modal-title">
@@ -3027,7 +3072,7 @@
       const safeImg = sanitizeImageUrl(item.image);
       return `
         <article class="menu-card">
-          <div class="menu-card-media" onclick="openCompositionModal('${escapeHtml(item.id)}')" title="Klik untuk atur komposisi">
+          <div class="menu-card-media" onclick="openMenuImageModal('${escapeHtml(item.id)}')" title="Klik untuk melihat gambar menu">
             <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(item.name)}" loading="lazy" />
             <span class="menu-cat-tag">${escapeHtml(item.category)}</span>
             <span class="menu-customize-hint">Atur Isian</span>
@@ -3180,6 +3225,16 @@
       const q = (document.getElementById("all-menu-modal-search").value || "").trim().toLowerCase();
       const list = siteState.menus.filter(m => !q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q));
       document.getElementById("all-menu-modal-grid").innerHTML = list.map(buildMenuCardHtml).join("");
+    }
+
+    function openMenuImageModal(menuId) {
+      const item = siteState.menus.find(m => m.id === menuId);
+      if (!item) return;
+      const image = document.getElementById("menu-image-preview-img");
+      image.src = sanitizeImageUrl(item.image);
+      image.alt = item.name || "Foto menu";
+      document.getElementById("menu-image-preview-title").textContent = item.name || "Foto Menu";
+      document.getElementById("menu-image-preview-modal").classList.add("open");
     }
 
     /* ================= COMPOSITION & CART ================= */
@@ -4543,6 +4598,7 @@
       document.getElementById("open-mobile-nav-btn").addEventListener("click", openMobileNav);
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
+          closeModal("menu-image-preview-modal");
           closeModal("composition-modal");
           closeModal("all-menu-modal");
           closeModal("catering-modal");
