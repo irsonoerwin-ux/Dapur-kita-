@@ -2037,20 +2037,33 @@
       if (!order) return showToast("Pesanan tidak ditemukan. Muat ulang daftar.");
       if (order.status !== "confirmed") return showToast("Pesanan harus dikonfirmasi sebelum ditandai siap.");
       const readyLabel = order.fulfillment_method === "delivery" ? "Siap Diantar" : "Siap Diambil";
-      if (!window.confirm("Tandai pesanan " + order.order_number + " sebagai " + readyLabel + "?")) return;
+      if (!window.confirm("Tandai pesanan " + order.order_number + " sebagai " + readyLabel + " dan buka WhatsApp pelanggan?")) return;
+      // Buka tab lebih awal agar navigasi WhatsApp tidak diblokir setelah proses database.
+      const waWindow = window.open("about:blank", "_blank");
+      const closeWaWindow = function() { if (waWindow && !waWindow.closed) waWindow.close(); };
       const button = document.getElementById("ready-order-" + orderId);
       orderStatusSaving[orderId] = true;
       if (button) { button.disabled = true; button.textContent = "Memperbarui..."; }
       const note = appendOrderProcessNote(order.admin_note, readyLabel);
       const r = await cloud.from("customer_orders").update({status:"ready",admin_note:note,updated_at:new Date().toISOString()}).eq("id",orderId).eq("status","confirmed");
       if (r.error) {
+        closeWaWindow();
         delete orderStatusSaving[orderId];
         if (button) { button.disabled = false; button.textContent = readyLabel; }
         return showToast("Gagal memperbarui status pesanan: " + r.error.message);
       }
       order.status = "ready"; order.admin_note = note; order.updated_at = new Date().toISOString();
       delete orderStatusSaving[orderId];
-      showToast("Pesanan ditandai " + readyLabel + ".");
+      const customerWa = String(order.customer_phone || "").replace(/[^0-9]/g, "");
+      if (customerWa && waWindow) {
+        const normalizedWa = customerWa.startsWith("0") ? "62" + customerWa.slice(1) : (customerWa.startsWith("8") ? "62" + customerWa : customerWa);
+        const message = statusWhatsAppMessage(order, "ready", readyLabel);
+        waWindow.location.href = "https://wa.me/" + normalizedWa + "?text=" + encodeURIComponent(message);
+      } else {
+        closeWaWindow();
+        showToast(customerWa ? "Status siap diperbarui, tetapi WhatsApp tidak dapat dibuka." : "Status siap diperbarui, tetapi nomor WhatsApp pelanggan tidak tersedia.");
+      }
+      showToast("Pesanan ditandai " + readyLabel + ". Pesan WhatsApp disiapkan.");
       await loadOrdersAdmin();
     }
     async function setOrderFinalStatus(orderId, nextStatus) {
