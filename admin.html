@@ -1967,15 +1967,40 @@
     async function markOrderPaymentComplete(orderId) {
       const order = orderAdminCache.find(function(x) { return x.id === orderId; });
       if (!order) return showToast("Pesanan tidak ditemukan.");
+      // Siapkan tab WhatsApp saat masih dalam konteks klik admin agar tidak diblokir browser.
+      const waWindow = window.open("about:blank", "_blank");
+      const closeWaWindow = function() { if (waWindow && !waWindow.closed) waWindow.close(); };
+      const now = new Date().toISOString();
       const r = await cloud.from("customer_orders").update({
         status: "confirmed",
         payment_status: "paid",
-        payment_verified_at: new Date().toISOString(),
-        admin_note: appendOrderProcessNote(order.admin_note, "Pembayaran selesai · pesanan dikonfirmasi"),
-        updated_at: new Date().toISOString()
+        payment_verified_at: now,
+        admin_note: appendOrderProcessNote(order.admin_note, "Pembayaran selesai · pembayaran disetujui · pesanan masuk proses"),
+        updated_at: now
       }).eq("id", orderId).eq("status", "waiting_customer");
-      if (r.error) return showToast("Gagal memperbarui pembayaran: " + r.error.message);
-      showToast("Pembayaran ditandai selesai dan pesanan dikonfirmasi.");
+      if (r.error) {
+        closeWaWindow();
+        return showToast("Gagal memperbarui pembayaran: " + r.error.message);
+      }
+      const customerWa = String(order.customer_phone || "").replace(/[^0-9]/g, "");
+      if (customerWa) {
+        const normalizedWa = customerWa.startsWith("0") ? "62" + customerWa.slice(1) : (customerWa.startsWith("8") ? "62" + customerWa : customerWa);
+        const message = [
+          "*PEMBAYARAN DISETUJUI — DAPUR KITA*",
+          "Halo " + (order.customer_name || "Pelanggan") + ",",
+          "Pembayaran untuk pesanan Anda telah kami terima dan setujui.",
+          "Nomor Pesanan: " + order.order_number,
+          "Pesanan Anda selanjutnya masuk ke proses persiapan oleh tim Dapur Kita.",
+          "Kami akan menginformasikan kembali saat pesanan siap diambil atau diantar.",
+          "Terima kasih telah memesan di Dapur Kita."
+        ].join(String.fromCharCode(10));
+        if (waWindow) waWindow.location.href = "https://wa.me/" + normalizedWa + "?text=" + encodeURIComponent(message);
+        else showToast("Pembayaran disetujui. Browser memblokir WhatsApp; buka WhatsApp pelanggan secara manual.");
+      } else {
+        closeWaWindow();
+        showToast("Pembayaran disetujui, tetapi nomor WhatsApp pelanggan tidak tersedia.");
+      }
+      showToast("Pembayaran disetujui dan pesanan masuk proses.");
       await loadOrdersAdmin();
     }
     async function markOrderNoPayment(orderId) {
